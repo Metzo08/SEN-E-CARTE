@@ -188,10 +188,54 @@ export async function extractContactsFromUrlAndSnippet(
 
     const fromPage = extractContactsFromText(`${mailtoMatches}\n${html}`);
 
+    let finalEmail = fromSnippet.email || fromPage.email;
+    let finalWhatsapp = fromSnippet.whatsapp || fromPage.whatsapp;
+    let finalPhoneDisplay = fromSnippet.phoneDisplay || fromPage.phoneDisplay;
+
+    // Si email ou WhatsApp manquant, explorer automatiquement /contact ou /nous-contacter
+    if (!finalEmail || !finalWhatsapp) {
+      try {
+        const origin = new URL(url).origin;
+        const contactCandidates = [`${origin}/contact`, `${origin}/contact/`, `${origin}/nous-contacter`];
+        for (const cUrl of contactCandidates) {
+          if (cUrl === url) continue;
+          const ctrl2 = new AbortController();
+          const t2 = setTimeout(() => ctrl2.abort(), 2200);
+          try {
+            const r2 = await fetch(cUrl, {
+              signal: ctrl2.signal,
+              headers: {
+                "User-Agent": "Mozilla/5.0 (compatible; SenECarteJarvisSDR/2.0; +https://www.senecarte.com)",
+                Accept: "text/html,application/xhtml+xml",
+              },
+              cache: "no-store",
+            });
+            clearTimeout(t2);
+            if (!r2.ok) continue;
+            const ct2 = r2.headers.get("content-type") || "";
+            if (!ct2.includes("text/html")) continue;
+            const h2 = (await r2.text()).slice(0, 100000);
+            const m2 = Array.from(h2.matchAll(/mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,10})/gi))
+              .map((m) => m[1])
+              .join(" ");
+            const found2 = extractContactsFromText(`${m2}\n${h2}`);
+            if (!finalEmail && found2.email) finalEmail = found2.email;
+            if (!finalWhatsapp && found2.whatsapp) {
+              finalWhatsapp = found2.whatsapp;
+              finalPhoneDisplay = found2.phoneDisplay;
+            }
+            if (finalEmail && finalWhatsapp) break;
+          } catch {
+            clearTimeout(t2);
+          }
+        }
+      } catch { /* ignore invalid origin */ }
+    }
+
     return {
-      email: fromSnippet.email || fromPage.email,
-      whatsapp: fromSnippet.whatsapp || fromPage.whatsapp,
-      phoneDisplay: fromSnippet.phoneDisplay || fromPage.phoneDisplay,
+      email: finalEmail,
+      whatsapp: finalWhatsapp,
+      phoneDisplay: finalPhoneDisplay,
     };
   } catch {
     return fromSnippet;

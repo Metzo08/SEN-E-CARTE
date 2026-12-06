@@ -1,73 +1,15 @@
 import { NextResponse } from "next/server";
-import {
-  DIRECTOR_EMAIL,
-  extractContactsFromUrlAndSnippet,
-} from "@/lib/contactExtractor";
+import { DIRECTOR_EMAIL } from "@/lib/contactExtractor";
+import { runJarvisDailyProspecting } from "@/lib/jarvisSdrAgent";
 
 export const dynamic = "force-dynamic";
 
-interface TrendItem {
-  topic: string;
-  target: string;
-  title: string;
-  url: string;
-  snippet: string;
-  recommendedAction: string;
-  contactEmail: string;
-  contactWhatsapp: string;
-  phoneDisplay: string;
-}
-
-const VEILLE_QUERIES = [
-  {
-    topic: "Santé numérique & IPM Sénégal",
-    target: "IPM, mutuelles & cliniques",
-    query: "Sénégal santé numérique mutuelle IPM digitalisation 2025 2026",
-    recommendedAction:
-      "Proposer le pass santé QR-NFC anti-fraude et le portail lettres de garantie Sen-E-Carte.",
-  },
-  {
-    topic: "LegalTech & cabinets d'avocats Dakar",
-    target: "Avocats, notaires & huissiers",
-    query: "cabinet avocat Dakar Sénégal transformation digitale justice",
-    recommendedAction:
-      "Mettre en avant le cas Cabinet Maître Ibrahima Mbengue (OCR dossiers + agenda audiences).",
-  },
-  {
-    topic: "Appels d'offres ONG, PME & digitalisation Sénégal",
-    target: "ONG, PME, écoles & GIE",
-    query: "appel d'offres digitalisation plateforme web application Sénégal ONG PME",
-    recommendedAction:
-      "Préparer une offre technique clé en main avec paiement Wave/OM et conformité SYSCOHADA.",
-  },
-  {
-    topic: "AgriTech, immobilier & gestion PME Sénégal",
-    target: "Promoteurs, coopératives & PME",
-    query: "Sénégal PME logiciel facturation gestion immobilière agritech Wave",
-    recommendedAction:
-      "Lancer une campagne LinkedIn/WhatsApp sur les nouvelles solutions sectorielles Sen-E-Carte.",
-  },
-];
-
-async function searchBrave(query: string) {
-  const key = process.env.BRAVE_SEARCH_API_KEY;
-  if (!key) return [];
-  try {
-    const res = await fetch(
-      `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(
-        query
-      )}&count=2&search_lang=fr`,
-      {
-        headers: { Accept: "application/json", "X-Subscription-Token": key },
-        cache: "no-store",
-      }
-    );
-    if (!res.ok) return [];
-    const data = await res.json();
-    return (data?.web?.results || []).slice(0, 2);
-  } catch {
-    return [];
-  }
+function escHtml(s: string): string {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 export async function GET(req: Request) {
@@ -81,119 +23,91 @@ export async function GET(req: Request) {
 
   const reqUrl = new URL(req.url);
   const skipEmail = reqUrl.searchParams.get("noEmail") === "1";
+  const dayParam = reqUrl.searchParams.get("day");
+  const dayOverride = dayParam !== null && /^\d+$/.test(dayParam) ? Number(dayParam) : undefined;
 
   const toEmail = process.env.PROSPECTION_ALERT_EMAIL || DIRECTOR_EMAIL;
   const resendKey = process.env.RESEND_API_KEY;
   const fromEmail =
-    process.env.RESEND_FROM_EMAIL || "Sen-E-Carte Veille & Marketing <onboarding@resend.dev>";
+    process.env.RESEND_FROM_EMAIL || "Jarvis Prospection — Sen-E-Carte <onboarding@resend.dev>";
 
-  const rawItems: Array<{
-    topic: string;
-    target: string;
-    title: string;
-    url: string;
-    snippet: string;
-    recommendedAction: string;
-  }> = [];
+  const run = await runJarvisDailyProspecting({ dayOverride, maxProspects: 8 });
+  const { prospects, themeOfTheDay, dayIndex, weekRotationOffset } = run;
 
-  for (const q of VEILLE_QUERIES) {
-    const results = await searchBrave(q.query);
-    if (results.length > 0) {
-      for (const r of results) {
-        rawItems.push({
-          topic: q.topic,
-          target: q.target,
-          title: (r.title || q.topic).replace(/<[^>]+>/g, ""),
-          url: r.url || "https://www.senecarte.com",
-          snippet: (r.description || "").replace(/<[^>]+>/g, "").slice(0, 220),
-          recommendedAction: q.recommendedAction,
-        });
-      }
-    } else {
-      rawItems.push({
-        topic: q.topic,
-        target: q.target,
-        title: `Opportunité prioritaire : ${q.topic}`,
-        url: "https://www.senecarte.com/solutions",
-        snippet: q.recommendedAction,
-        recommendedAction: q.recommendedAction,
-      });
-    }
-  }
+  const cardsHtml = prospects
+    .map((p) => {
+      const mailtoHref = p.contactEmail
+        ? `mailto:${encodeURIComponent(p.contactEmail)}?subject=${encodeURIComponent(
+            p.emailSubject
+          )}&body=${encodeURIComponent(p.emailBody)}`
+        : "";
+      const waHref = p.contactWhatsapp
+        ? `https://wa.me/${p.contactWhatsapp}?text=${encodeURIComponent(p.whatsappMessage)}`
+        : "";
 
-  // Extraction en parallèle des vrais emails et numéros WhatsApp/téléphone des structures
-  const trends: TrendItem[] = await Promise.all(
-    rawItems.map(async (item) => {
-      const contacts = await extractContactsFromUrlAndSnippet(item.url, item.snippet);
-      return {
-        ...item,
-        contactEmail: contacts.email,
-        contactWhatsapp: contacts.whatsapp,
-        phoneDisplay: contacts.phoneDisplay,
-      };
-    })
-  );
-
-  const rowsHtml = trends
-    .map((t) => {
-      const contactLines: string[] = [];
-      if (t.contactEmail) {
-        contactLines.push(
-          `<div><strong>Email :</strong> <a href="mailto:${t.contactEmail}" style="color:#0284c7;">${t.contactEmail}</a></div>`
+      const actionButtons: string[] = [];
+      if (waHref) {
+        actionButtons.push(
+          `<a href="${waHref}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;margin-right:8px;margin-top:6px;">💬 Envoyer WhatsApp (${escHtml(p.phoneDisplay || p.contactWhatsapp)})</a>`
         );
       }
-      if (t.contactWhatsapp) {
-        const waText = encodeURIComponent(
-          `Bonjour, je suis Ahmed Tall, Directeur Général de Sen-E-Carte (www.senecarte.com). ${t.recommendedAction} Puis-je vous présenter notre offre en 5 minutes ?`
-        );
-        contactLines.push(
-          `<div style="margin-top:4px;"><strong>WhatsApp / Tél :</strong> <a href="https://wa.me/${t.contactWhatsapp}?text=${waText}" style="color:#059669;font-weight:700;">${t.phoneDisplay || t.contactWhatsapp}</a></div>`
+      if (mailtoHref) {
+        actionButtons.push(
+          `<a href="${mailtoHref}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;margin-top:6px;">✉️ Envoyer Email (${escHtml(p.contactEmail)})</a>`
         );
       }
-      const contactCell =
-        contactLines.length > 0
-          ? contactLines.join("")
-          : `<span style="color:#64748b;font-style:italic;">Non publié sur cette page — à relever via le lien</span>`;
+      if (actionButtons.length === 0) {
+        actionButtons.push(
+          `<a href="${escHtml(p.url)}" style="display:inline-block;background:#475569;color:#ffffff;text-decoration:none;font-size:12px;font-weight:600;padding:8px 14px;border-radius:8px;margin-top:6px;">🔎 Ouvrir le site pour relever le contact</a>`
+        );
+      }
 
       return `
-      <tr style="border-bottom:1px solid #e2e8f0;">
-        <td style="padding:12px;font-size:13px;vertical-align:top;">
-          <span style="display:inline-block;background:#e0f2fe;color:#0369a1;font-size:10px;padding:2px 8px;border-radius:99px;font-weight:700;margin-bottom:4px;">${t.topic}</span><br/>
-          <strong>${t.title}</strong><br/>
-          <span style="color:#475569;font-size:12px;">${t.snippet}</span><br/>
-          <a href="${t.url}" style="font-size:11px;color:#0284c7;word-break:break-all;">${t.url}</a>
-        </td>
-        <td style="padding:12px;font-size:12px;vertical-align:top;min-width:170px;">
-          ${contactCell}
-        </td>
-        <td style="padding:12px;font-size:12px;color:#065f46;font-weight:600;vertical-align:top;">
-          ${t.recommendedAction}
-        </td>
-      </tr>`;
+      <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px;background:#ffffff;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <div>
+            <span style="display:inline-block;background:#e0f2fe;color:#0369a1;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700;">${escHtml(p.sector)} · ${escHtml(p.city)}</span>
+            <span style="display:inline-block;background:#dcfce7;color:#166534;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700;margin-left:6px;">Score ICP ${p.icpScore}/100</span>
+          </div>
+          <a href="${escHtml(p.url)}" style="font-size:11px;color:#0284c7;">${escHtml(p.domain)}</a>
+        </div>
+
+        <h3 style="margin:10px 0 4px;font-size:16px;color:#0f172a;">${escHtml(p.companyName)}</h3>
+        <p style="margin:0 0 10px;font-size:12px;color:#475569;">${escHtml(p.snippet)}</p>
+
+        <div style="margin-bottom:12px;">${actionButtons.join("")}</div>
+
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
+          <div style="font-size:11px;font-weight:700;color:#166534;margin-bottom:4px;">💬 Message WhatsApp humain prêt à envoyer :</div>
+          <div style="font-size:12px;color:#14532d;white-space:pre-line;">${escHtml(p.whatsappMessage)}</div>
+        </div>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">
+          <div style="font-size:11px;font-weight:700;color:#0369a1;margin-bottom:4px;">✉️ Email prêt à envoyer — Objet : ${escHtml(p.emailSubject)}</div>
+          <div style="font-size:12px;color:#334155;white-space:pre-line;">${escHtml(p.emailBody)}</div>
+        </div>
+      </div>`;
     })
     .join("");
 
   const html = `
-    <div style="font-family:Arial,sans-serif;max-width:860px;margin:0 auto;padding:24px;background:#f8fafc;">
+    <div style="font-family:Arial,sans-serif;max-width:860px;margin:0 auto;padding:24px;background:#f1f5f9;">
       <div style="background:#071a30;color:#ffffff;padding:22px 24px;border-radius:16px 16px 0 0;">
-        <h2 style="margin:0;font-size:20px;">Sen-E-Carte · Rapport veille Agent-Reach &amp; marketing</h2>
+        <h2 style="margin:0;font-size:20px;">🤖 Jarvis SDR · Prospection B2B Sen-E-Carte</h2>
         <p style="margin:6px 0 0;font-size:13px;color:#7dd3fc;">
-          Rapport journalier pour Ahmed Tall (${toEmail}) · ${trends.length} opportunités détectées avec coordonnées directes
+          Campagne rotative Jour #${dayIndex + 1} (Semaine #${weekRotationOffset + 1}) · ${prospects.length} nouvelles structures qualifiées (zéro doublon, zéro concurrent)
+        </p>
+        <p style="margin:4px 0 0;font-size:11px;color:#cbd5e1;">
+          Secteurs du jour : ${escHtml(themeOfTheDay)}
         </p>
       </div>
-      <div style="background:#ffffff;padding:20px;border-radius:0 0 16px 16px;border:1px solid #e2e8f0;">
-        <table style="width:100%;border-collapse:collapse;text-align:left;">
-          <thead>
-            <tr style="background:#f1f5f9;font-size:12px;color:#475569;">
-              <th style="padding:10px;">Opportunité détectée (Agent-Reach)</th>
-              <th style="padding:10px;">Contact direct (Email / WhatsApp)</th>
-              <th style="padding:10px;">Action marketing &amp; offre recommandée</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <p style="margin-top:20px;font-size:12px;color:#64748b;">
-          Envoyé automatiquement chaque jour par l'équipe Veille &amp; Marketing Sen-E-Carte vers <strong>${toEmail}</strong>. Connectez-vous sur <strong>/super-admin</strong> pour approuver et envoyer les offres aux vrais destinataires (réponses dirigées vers ${DIRECTOR_EMAIL}).
+      <div style="background:#f8fafc;padding:20px;border-radius:0 0 16px 16px;border:1px solid #e2e8f0;">
+        ${
+          cardsHtml ||
+          `<p style="font-size:13px;color:#475569;">Aucune nouvelle structure détectée aujourd'hui (vérifier BRAVE_SEARCH_API_KEY).</p>`
+        }
+        <p style="margin-top:16px;font-size:12px;color:#64748b;">
+          Propulsé par <strong>Jarvis SDR (OpenOutreach / CrewAI pattern)</strong> pour Ahmed TALL (${toEmail}). Cliquez directement sur un bouton WhatsApp ou Email pour envoyer votre message personnalisé en 1 clic.
         </p>
       </div>
     </div>
@@ -216,7 +130,7 @@ export async function GET(req: Request) {
         body: JSON.stringify({
           from: fromEmail,
           to: [toEmail],
-          subject: `[Sen-E-Carte] Rapport veille & marketing Sénégal — ${new Date().toLocaleDateString("fr-FR")}`,
+          subject: `[Jarvis Sen-E-Carte] ${prospects.length} prospects qualifiés prêts à contacter — ${new Date().toLocaleDateString("fr-FR")}`,
           html,
         }),
       });
@@ -226,7 +140,7 @@ export async function GET(req: Request) {
           sent: true,
           recipient: toEmail,
           emailId: j.id || null,
-          note: `Rapport veille & marketing envoyé avec succès à ${toEmail}.`,
+          note: `Rapport Jarvis SDR envoyé avec succès à ${toEmail}.`,
         };
       } else {
         const err = await res.text();
@@ -247,9 +161,13 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     ok: true,
-    count: trends.length,
+    engine: "jarvis-sdr-v2",
+    dayIndex,
+    weekRotationOffset,
+    themeOfTheDay,
+    count: prospects.length,
     recipient: toEmail,
     emailStatus,
-    trends,
+    prospects,
   });
 }
