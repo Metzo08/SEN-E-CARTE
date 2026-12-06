@@ -53,7 +53,7 @@ export async function GET(req: Request) {
       }
       if (mailtoHref) {
         actionButtons.push(
-          `<a href="${mailtoHref}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;margin-top:6px;">✉️ Envoyer Email (${escHtml(p.contactEmail)})</a>`
+          `<a href="${mailtoHref}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;margin-top:6px;">✉️ Envoyer Email (${escHtml(p.contactEmail)}${p.emailVerifiedMx ? " · MX ✅" : ""})</a>`
         );
       }
       if (actionButtons.length === 0) {
@@ -73,18 +73,25 @@ export async function GET(req: Request) {
         </div>
 
         <h3 style="margin:10px 0 4px;font-size:16px;color:#0f172a;">${escHtml(p.companyName)}</h3>
+        <p style="margin:0 0 6px;font-size:12px;color:#0369a1;font-weight:600;">🎯 Analyse Henry AI : ${escHtml(p.accountInsight)}</p>
         <p style="margin:0 0 10px;font-size:12px;color:#475569;">${escHtml(p.snippet)}</p>
 
         <div style="margin-bottom:12px;">${actionButtons.join("")}</div>
 
         <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
-          <div style="font-size:11px;font-weight:700;color:#166534;margin-bottom:4px;">💬 Message WhatsApp humain prêt à envoyer :</div>
+          <div style="font-size:11px;font-weight:700;color:#166534;margin-bottom:4px;">💬 Message WhatsApp J+0 prêt à envoyer :</div>
           <div style="font-size:12px;color:#14532d;white-space:pre-line;">${escHtml(p.whatsappMessage)}</div>
         </div>
 
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">
-          <div style="font-size:11px;font-weight:700;color:#0369a1;margin-bottom:4px;">✉️ Email prêt à envoyer — Objet : ${escHtml(p.emailSubject)}</div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
+          <div style="font-size:11px;font-weight:700;color:#0369a1;margin-bottom:4px;">✉️ Email J+0 prêt à envoyer — Objet : ${escHtml(p.emailSubject)}</div>
           <div style="font-size:12px;color:#334155;white-space:pre-line;">${escHtml(p.emailBody)}</div>
+        </div>
+
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;">
+          <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:4px;">🔁 Séquence de relance automatique (J+3 WhatsApp &amp; J+7 Email) :</div>
+          <div style="font-size:11px;color:#78350f;margin-bottom:6px;"><strong>Relance J+3 (WhatsApp) :</strong> ${escHtml(p.followUpDay3Whatsapp)}</div>
+          <div style="font-size:11px;color:#78350f;white-space:pre-line;"><strong>Clôture J+7 (Email) :</strong> ${escHtml(p.followUpDay7Email)}</div>
         </div>
       </div>`;
     })

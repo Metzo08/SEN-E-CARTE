@@ -8,6 +8,7 @@
  *   - LangGraph Research-First SDR : anti-répétition, anti-concurrents, human-in-the-loop
  */
 
+import dns from "dns";
 import {
   extractContactsFromUrlAndSnippet,
   type ExtractedContacts,
@@ -23,12 +24,16 @@ export interface JarvisProspect {
   snippet: string;
   icpScore: number;
   recommendedOffer: string;
+  accountInsight: string;
   contactEmail: string;
+  emailVerifiedMx: boolean;
   contactWhatsapp: string;
   phoneDisplay: string;
   emailSubject: string;
   emailBody: string;
   whatsappMessage: string;
+  followUpDay3Whatsapp: string;
+  followUpDay7Email: string;
   aiGenerated: boolean;
 }
 
@@ -334,6 +339,21 @@ async function searchBraveRotated(query: string, offset: number): Promise<Array<
   }
 }
 
+async function verifyEmailMx(email: string): Promise<boolean> {
+  if (!email || !email.includes("@")) return false;
+  const domain = email.split("@")[1]?.trim().toLowerCase();
+  if (!domain) return false;
+  try {
+    const records = await Promise.race([
+      dns.promises.resolveMx(domain),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 1800)),
+    ]);
+    return Array.isArray(records) && records.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 async function draftHumanOutreach(params: {
   companyName: string;
   sector: string;
@@ -341,7 +361,16 @@ async function draftHumanOutreach(params: {
   snippet: string;
   recommendedOffer: string;
   proofPoint: string;
-}): Promise<{ emailSubject: string; emailBody: string; whatsappMessage: string; aiGenerated: boolean }> {
+}): Promise<{
+  accountInsight: string;
+  emailSubject: string;
+  emailBody: string;
+  whatsappMessage: string;
+  followUpDay3Whatsapp: string;
+  followUpDay7Email: string;
+  aiGenerated: boolean;
+}> {
+  const fallbackInsight = `Structure active en ${params.sector} (${params.city}) — angle prioritaire : ${params.recommendedOffer} (${params.proofPoint}).`;
   const fallbackSubject = `${params.companyName} × Sen-E-Carte — Échange rapide (digitalisation ${params.sector.toLowerCase()})`;
   const fallbackEmail = [
     `Bonjour à toute l'équipe de ${params.companyName},`,
@@ -359,10 +388,20 @@ async function draftHumanOutreach(params: {
   ].join("\n");
 
   const fallbackWhatsapp = `Bonjour ${params.companyName} 👋 Je suis Ahmed Tall, DG de Sen-E-Carte (Dakar). Nous aidons les acteurs du secteur ${params.sector} avec ${params.recommendedOffer} (${params.proofPoint}). Seriez-vous disponible 5 min cette semaine pour un bref échange ?`;
+  const fallbackDay3Wa = `Bonjour ${params.companyName}, je me permets une courte relance suite à mon message d'il y a 3 jours. Je peux vous envoyer une démo vidéo de 2 minutes adaptée à votre activité si c'est plus simple pour vous. Bonne journée ! — Ahmed Tall (Sen-E-Carte)`;
+  const fallbackDay7Email = `Bonjour,\n\nJe ne souhaite pas encombrer votre boîte de réception. Si la digitalisation (${params.recommendedOffer}) n'est pas une priorité ce mois-ci pour ${params.companyName}, aucun souci — gardez simplement mes coordonnées pour le moment opportun.\n\nExcellente continuation,\nAhmed TALL — DG Sen-E-Carte (+221 77 602 67 83)`;
 
   const apiKey = process.env.LLM_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    return { emailSubject: fallbackSubject, emailBody: fallbackEmail, whatsappMessage: fallbackWhatsapp, aiGenerated: false };
+    return {
+      accountInsight: fallbackInsight,
+      emailSubject: fallbackSubject,
+      emailBody: fallbackEmail,
+      whatsappMessage: fallbackWhatsapp,
+      followUpDay3Whatsapp: fallbackDay3Wa,
+      followUpDay7Email: fallbackDay7Email,
+      aiGenerated: false,
+    };
   }
 
   const baseUrl = (
@@ -373,7 +412,7 @@ async function draftHumanOutreach(params: {
 
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 9000);
+    const timer = setTimeout(() => ctrl.abort(), 9500);
     const res = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       signal: ctrl.signal,
@@ -384,12 +423,12 @@ async function draftHumanOutreach(params: {
       body: JSON.stringify({
         model,
         temperature: 0.55,
-        max_tokens: 550,
+        max_tokens: 750,
         messages: [
           {
             role: "system",
             content:
-              "Tu es un directeur commercial B2B senior au Sénégal (style chaleureux, sobre, humain, jamais robotique ni spam). Tu rédiges au nom d'Ahmed TALL, DG de Sen-E-Carte (www.senecarte.com, WhatsApp +221 77 602 67 83). Réponds STRICTEMENT en JSON valide avec les 3 clés : emailSubject, emailBody, whatsappMessage. L'email doit faire 80-120 mots max, poli, naturel, personnalisé au prospect, avec signature Ahmed TALL. Le message WhatsApp doit faire 2-3 phrases courtes, naturelles et respectueuses.",
+              "Tu combines Henry AI (Account Researcher) + Harvey/Sellbird (Cold Email) + AgentSDR (WhatsApp & relances). Tu rédiges au nom d'Ahmed TALL, DG de Sen-E-Carte (www.senecarte.com, WhatsApp +221 77 602 67 83), ton humain, chaleureux, sobre, zéro spam. Réponds STRICTEMENT en JSON valide avec les 6 clés : accountInsight (1 phrase d'analyse stratégique), emailSubject, emailBody (80-115 mots max avec signature Ahmed TALL), whatsappMessage (2-3 phrases naturelles), followUpDay3Whatsapp (relance douce 2 phrases), followUpDay7Email (clôture élégante 3 phrases).",
           },
           {
             role: "user",
@@ -406,17 +445,40 @@ async function draftHumanOutreach(params: {
       }),
     });
     clearTimeout(timer);
-    if (!res.ok) return { emailSubject: fallbackSubject, emailBody: fallbackEmail, whatsappMessage: fallbackWhatsapp, aiGenerated: false };
+    if (!res.ok) {
+      return {
+        accountInsight: fallbackInsight,
+        emailSubject: fallbackSubject,
+        emailBody: fallbackEmail,
+        whatsappMessage: fallbackWhatsapp,
+        followUpDay3Whatsapp: fallbackDay3Wa,
+        followUpDay7Email: fallbackDay7Email,
+        aiGenerated: false,
+      };
+    }
     const data = await res.json();
     const raw = String(data?.choices?.[0]?.message?.content || "").trim();
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return { emailSubject: fallbackSubject, emailBody: fallbackEmail, whatsappMessage: fallbackWhatsapp, aiGenerated: false };
+    if (!jsonMatch) {
+      return {
+        accountInsight: fallbackInsight,
+        emailSubject: fallbackSubject,
+        emailBody: fallbackEmail,
+        whatsappMessage: fallbackWhatsapp,
+        followUpDay3Whatsapp: fallbackDay3Wa,
+        followUpDay7Email: fallbackDay7Email,
+        aiGenerated: false,
+      };
+    }
     const parsed = JSON.parse(jsonMatch[0]);
     if (parsed.emailSubject && parsed.emailBody && parsed.whatsappMessage) {
       return {
+        accountInsight: String(parsed.accountInsight || fallbackInsight).trim(),
         emailSubject: String(parsed.emailSubject).trim(),
         emailBody: String(parsed.emailBody).trim(),
         whatsappMessage: String(parsed.whatsappMessage).trim(),
+        followUpDay3Whatsapp: String(parsed.followUpDay3Whatsapp || fallbackDay3Wa).trim(),
+        followUpDay7Email: String(parsed.followUpDay7Email || fallbackDay7Email).trim(),
         aiGenerated: true,
       };
     }
@@ -424,7 +486,15 @@ async function draftHumanOutreach(params: {
     // Fallback humain soigné
   }
 
-  return { emailSubject: fallbackSubject, emailBody: fallbackEmail, whatsappMessage: fallbackWhatsapp, aiGenerated: false };
+  return {
+    accountInsight: fallbackInsight,
+    emailSubject: fallbackSubject,
+    emailBody: fallbackEmail,
+    whatsappMessage: fallbackWhatsapp,
+    followUpDay3Whatsapp: fallbackDay3Wa,
+    followUpDay7Email: fallbackDay7Email,
+    aiGenerated: false,
+  };
 }
 
 export async function runJarvisDailyProspecting(options?: {
@@ -492,22 +562,28 @@ export async function runJarvisDailyProspecting(options?: {
     }
   }
 
-  // Enrichissement contacts (/contact inclus) + rédaction humaine Email & WhatsApp en parallèle
+  // Enrichissement contacts (/contact inclus) + vérification MX + rédaction humaine multi-étapes (J0/J+3/J+7)
   const prospects: JarvisProspect[] = await Promise.all(
     rawCandidates.slice(0, maxProspects).map(async (c, idx) => {
       const contacts: ExtractedContacts = await extractContactsFromUrlAndSnippet(c.url, c.snippet);
-      const copy = await draftHumanOutreach({
-        companyName: c.companyName,
-        sector: c.sector,
-        city: c.city,
-        snippet: c.snippet,
-        recommendedOffer: c.recommendedOffer,
-        proofPoint: c.proofPoint,
-      });
+      const [emailVerifiedMx, copy] = await Promise.all([
+        verifyEmailMx(contacts.email),
+        draftHumanOutreach({
+          companyName: c.companyName,
+          sector: c.sector,
+          city: c.city,
+          snippet: c.snippet,
+          recommendedOffer: c.recommendedOffer,
+          proofPoint: c.proofPoint,
+        }),
+      ]);
 
       const icpScore = Math.min(
         99,
-        72 + (contacts.email ? 13 : 0) + (contacts.whatsapp ? 12 : 0) + (c.domain.endsWith(".sn") ? 2 : 0)
+        70 +
+          (contacts.email ? (emailVerifiedMx ? 15 : 8) : 0) +
+          (contacts.whatsapp ? 12 : 0) +
+          (c.domain.endsWith(".sn") ? 2 : 0)
       );
 
       return {
@@ -520,12 +596,16 @@ export async function runJarvisDailyProspecting(options?: {
         snippet: c.snippet,
         icpScore,
         recommendedOffer: c.recommendedOffer,
+        accountInsight: copy.accountInsight,
         contactEmail: contacts.email,
+        emailVerifiedMx,
         contactWhatsapp: contacts.whatsapp,
         phoneDisplay: contacts.phoneDisplay,
         emailSubject: copy.emailSubject,
         emailBody: copy.emailBody,
         whatsappMessage: copy.whatsappMessage,
+        followUpDay3Whatsapp: copy.followUpDay3Whatsapp,
+        followUpDay7Email: copy.followUpDay7Email,
         aiGenerated: copy.aiGenerated,
       };
     })
