@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSuperAdminRequest } from "@/lib/superAdminAuth";
 
 interface RunAgentPayload {
   agentId?: string;
@@ -119,7 +120,7 @@ Commandez ou prenez rendez-vous en 2 minutes : https://www.senecarte.com/command
 #Senegal #Dakar #TransformationDigitale #SenECarte #Innovation #PME
 
 === MESSAGE DE PROSPECTION LINKEDIN B2B (À VALIDER AVANT ENVOI) ===
-« Bonjour [Prénom], je vois que vous pilotez une structure dans le secteur ${sector} au Sénégal. Chez Sen-E-Carte, nous équipons les entreprises et cabinets à Dakar en logiciels métiers sur-mesure (paiement Wave/OM, conformité SYSCOHADA) et cartes intelligentes QR+NFC. Seriez-vous ouvert(e) à un échange de 10 minutes cette semaine ? — Ahmed Tall, Sen-E-Carte »`;
+« Bonjour [Prénom], je vois que vous pilotez une structure dans le secteur ${sector} au Sénégal. Chez Sen-E-Carte, nous équipons les entreprises et cabinets à Dakar en logiciels métiers sur mesure (paiement Wave et Orange Money, conformité SYSCOHADA) et en cartes intelligentes QR et NFC. Seriez-vous ouvert(e) à un échange de 10 minutes cette semaine ? Ahmed Tall, Sen-E-Carte. »`;
   }
 
   if (agentId === "sene-social-motion-publisher") {
@@ -182,6 +183,12 @@ Forte demande identifiée dans le secteur « ${sector} » pour des outils simple
 }
 
 export async function POST(req: Request) {
+  if (!isSuperAdminRequest(req)) {
+    return NextResponse.json(
+      { ok: false, error: "Session Super Admin expirée ou non autorisée. Veuillez vous reconnecter." },
+      { status: 401 }
+    );
+  }
   try {
     const body = (await req.json()) as RunAgentPayload;
     const agentId = body.agentId || "sene-linkedin-growth";
@@ -197,8 +204,8 @@ export async function POST(req: Request) {
 
     const profile = AGENT_PROFILES[agentId] || AGENT_PROFILES["sene-linkedin-growth"];
     const systemPrompt = `Tu es ${profile.name}, ${profile.role} chez Sen-E-Carte (Dakar, Sénégal, www.senecarte.com, dirigé par Ahmed Tall, +221 77 602 67 83).
-Exécute la consigne du directeur avec méthode, minutie, rigueur et intelligence. ${profile.systemTone}
-Respecte la casse de phrase française et mets en valeur les réalisations réelles de Sen-E-Carte (Cabinet Maître Mbengue, JICA Dakar, SenMutuelles, Magatte Niang, Fermes des Niayes, Dada Studio).`;
+Exécute la consigne du directeur avec méthode, rigueur et naturel. ${profile.systemTone}
+Règles rédactionnelles strictes : n'utilise jamais de tiret long (— ou –), utilise des virgules et des points naturels. Respecte la casse de phrase française (majuscule uniquement en début de phrase, sur les noms propres et les sigles) et mets en valeur les réalisations réelles de Sen-E-Carte (Cabinet Maître Ibrahima Mbengue, JICA Dakar, SenMutuelles, Magatte Niang, Fermes des Niayes, Dada Studio).`;
 
     const llmOut = await tryLLM(
       systemPrompt,

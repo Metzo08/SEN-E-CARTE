@@ -23,9 +23,14 @@ import {
   AlertTriangle,
   ArrowRight,
   Trash2,
+  Search,
+  ExternalLink,
+  Download,
+  ShieldAlert,
+  Sparkles,
 } from "lucide-react";
 import { SITE_CONFIG, SOLUTIONS } from "@/data/senecarteData";
-import { DIRECTOR_EMAIL, isDirectorEmail, isDirectorWhatsapp } from "@/lib/contactExtractor";
+import { DIRECTOR_EMAIL, isDirectorEmail, isDirectorWhatsapp } from "@/lib/directorContacts";
 import SuperAdminAgentsConsole from "@/components/SuperAdminAgentsConsole";
 
 type AdminTab = "dashboard" | "prospection" | "agents" | "factures" | "contrats" | "veille";
@@ -38,11 +43,20 @@ interface ProspectItem {
   city: string;
   score: number;
   emailTo: string;
+  emailMxStatus?: "VERIFIED" | "INVALID" | "UNKNOWN";
+  emailMxReason?: string;
+  emailSuggestion?: string;
+  rejectedEmail?: string;
+  rejectedReason?: string;
+  googleContactSearchUrl?: string;
+  accountInsight?: string;
   whatsappTo: string;
   sourceUrl?: string;
   emailSubject: string;
   emailDraft: string;
   whatsappDraft: string;
+  followUpDay3Whatsapp?: string;
+  followUpDay7Email?: string;
   status: "EN_ATTENTE" | "EMAIL_ENVOYE" | "WHATSAPP_ENVOYE" | "REJETE";
   lastNote?: string;
 }
@@ -72,39 +86,37 @@ interface ClientContract {
   status: "Actif" | "À renouveler" | "En signature" | "Clôturé";
 }
 
-const DEFAULT_PIN = process.env.NEXT_PUBLIC_SUPER_ADMIN_PIN || "2026";
-
 const INITIAL_PROSPECTS: ProspectItem[] = [
   {
     id: "pr-1",
     companyName: "Cabinet d'avocats Dakar Plateau",
     contactRole: "Associé gérant",
-    sector: "LegalTech & justice",
+    sector: "LegalTech et justice",
     city: "Dakar",
     score: 94,
     emailTo: "",
     whatsappTo: "",
-    emailSubject: "Digitalisation OCR & agenda des audiences — Sen-E-Carte",
+    emailSubject: "Digitalisation OCR et agenda des audiences pour votre cabinet",
     emailDraft:
-      "Bonjour Maître,\n\nSuite à notre déploiement réussi pour le Cabinet Maître Ibrahima Mbengue, Sen-E-Carte propose aux cabinets d'avocats du Sénégal une plateforme dédiée combinant numérisation OCR instantanée des dossiers et agenda numérique des audiences avec alertes anti-oubli.\n\nSeriez-vous disponible 15 minutes cette semaine pour une présentation rapide ?\n\nCordialement,\nAhmed Tall — Sen-E-Carte",
+      "Bonjour Maître,\n\nSuite à notre déploiement réussi pour le Cabinet Maître Ibrahima Mbengue, Sen-E-Carte propose aux cabinets d'avocats au Sénégal une plateforme dédiée qui combine numérisation OCR des dossiers et agenda numérique des audiences avec alertes anti-oubli.\n\nSeriez-vous disponible une dizaine de minutes cette semaine pour une présentation rapide ?\n\nBien cordialement,\nAhmed Tall\nDirecteur général de Sen-E-Carte",
     whatsappDraft:
-      "Bonjour Maître, c'est Ahmed Tall de Sen-E-Carte. Nous avons développé une plateforme OCR + agenda d'audiences anti-oubli pour les cabinets d'avocats au Sénégal (déjà déployée au Cabinet Maître Ibrahima Mbengue). Puis-je vous présenter la solution en 5 minutes ?",
+      "Bonjour Maître, je suis Ahmed Tall de Sen-E-Carte à Dakar. Nous avons développé une plateforme OCR avec agenda d'audiences anti-oubli pour les cabinets d'avocats au Sénégal, déjà déployée au Cabinet Maître Ibrahima Mbengue. Puis-je vous la présenter en 5 minutes ?",
     status: "EN_ATTENTE",
   },
   {
     id: "pr-2",
-    companyName: "IPM Inter-Entreprises Almadies",
+    companyName: "IPM inter-entreprises Almadies",
     contactRole: "Gérant d'IPM",
-    sector: "Santé & IPM",
+    sector: "Santé et IPM",
     city: "Dakar",
     score: 91,
     emailTo: "",
     whatsappTo: "",
-    emailSubject: "Cartes santé QR-NFC & portail anti-fraude pour votre IPM",
+    emailSubject: "Cartes santé QR et NFC anti-fraude pour votre IPM",
     emailDraft:
-      "Bonjour,\n\nSen-E-Carte équipe les IPM et mutuelles de santé au Sénégal avec des cartes QR dynamiques & NFC permettant de vérifier les droits en 1 seconde, d'émettre des lettres de garantie en ligne et d'éliminer les doublons de prise en charge.\n\nNous serions ravis de vous faire une démonstration sur votre cas concret.\n\nBien cordialement,\nAhmed Tall — Sen-E-Carte",
+      "Bonjour,\n\nSen-E-Carte équipe les IPM et mutuelles de santé au Sénégal avec des cartes QR dynamiques et NFC qui permettent de vérifier les droits en une seconde, d'émettre des lettres de garantie en ligne et d'éliminer les doublons de prise en charge.\n\nNous serions ravis de vous faire une démonstration sur votre cas concret.\n\nBien cordialement,\nAhmed Tall\nDirecteur général de Sen-E-Carte",
     whatsappDraft:
-      "Bonjour, c'est Ahmed Tall de Sen-E-Carte. Nous aidons les IPM et mutuelles au Sénégal à sécuriser leurs prises en charge (cartes QR/NFC + lettres de garantie instantanées). Souhaitez-vous voir notre portail IPM en direct ?",
+      "Bonjour, je suis Ahmed Tall de Sen-E-Carte à Dakar. Nous aidons les IPM et mutuelles au Sénégal à sécuriser leurs prises en charge avec des cartes QR et NFC et des lettres de garantie instantanées. Souhaitez-vous voir notre portail IPM en direct ?",
     status: "EN_ATTENTE",
   },
 ];
@@ -236,6 +248,8 @@ function formatFcfa(val: number): string {
 
 export default function SuperAdminPage() {
   const [authenticated, setAuthenticated] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [pinError, setPinError] = useState("");
 
@@ -247,6 +261,11 @@ export default function SuperAdminPage() {
   const [selectedCity, setSelectedCity] = useState("Dakar");
   const [isSearching, setIsSearching] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [prospectFilter, setProspectFilter] = useState<
+    "TOUS" | "EN_ATTENTE" | "MX_VERIFIES" | "ENVOYES" | "REJETE"
+  >("TOUS");
+  const [prospectSearch, setProspectSearch] = useState("");
   const [feedbackMsg, setFeedbackMsg] = useState("");
 
   // Billing (Factures & Devis) state
@@ -270,12 +289,20 @@ export default function SuperAdminPage() {
   const [newCtrStart, setNewCtrStart] = useState("2026-11-22");
   const [newCtrEnd, setNewCtrEnd] = useState("2027-11-22");
 
-  // Restore session & persisted data
+  // Restore server-verified HttpOnly session & persisted data
   useEffect(() => {
+    let active = true;
+    fetch("/api/super-admin/auth", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active) setAuthenticated(Boolean(data?.authenticated));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setAuthChecking(false);
+      });
+
     try {
-      if (sessionStorage.getItem("senecarte_super_admin_ok") === "1") {
-        setAuthenticated(true);
-      }
       const savedP = localStorage.getItem("senecarte_sa_prospects");
       if (savedP) {
         const parsed = JSON.parse(savedP) as ProspectItem[];
@@ -292,6 +319,9 @@ export default function SuperAdminPage() {
       const savedC = localStorage.getItem("senecarte_sa_contracts");
       if (savedC) setContracts(JSON.parse(savedC));
     } catch {}
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -312,25 +342,36 @@ export default function SuperAdminPage() {
     } catch {}
   }, [contracts]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pinInput.trim() === DEFAULT_PIN) {
-      setAuthenticated(true);
-      setPinError("");
-      try {
-        sessionStorage.setItem("senecarte_super_admin_ok", "1");
-      } catch {}
-    } else {
-      setPinError("Code PIN incorrect. Veuillez réessayer.");
+    setAuthSubmitting(true);
+    setPinError("");
+    try {
+      const res = await fetch("/api/super-admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: pinInput.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setAuthenticated(true);
+        setPinInput("");
+      } else {
+        setPinError(data.error || "Code PIN incorrect. Veuillez réessayer.");
+      }
+    } catch {
+      setPinError("Erreur réseau lors de la connexion sécurisée.");
+    } finally {
+      setAuthSubmitting(false);
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/super-admin/auth", { method: "DELETE" });
+    } catch {}
     setAuthenticated(false);
     setPinInput("");
-    try {
-      sessionStorage.removeItem("senecarte_super_admin_ok");
-    } catch {}
   };
 
   // KPI calculations
@@ -366,36 +407,53 @@ export default function SuperAdminPage() {
             l: {
               id?: string;
               companyName?: string;
+              decisionMakerRole?: string;
               contactRole?: string;
               sector?: string;
               city?: string;
               score?: number;
+              painPoint?: string;
+              emailSubject?: string;
+              emailBody?: string;
               emailPitch?: string;
+              whatsappScript?: string;
               whatsappPitch?: string;
             },
             idx: number
-          ) => ({
-            id: `ai-${Date.now()}-${idx}`,
-            companyName: l.companyName || "Entreprise cible Sénégal",
-            contactRole: l.contactRole || "Direction générale",
-            sector: l.sector || slug,
-            city: l.city || selectedCity,
-            score: l.score || 88,
-            emailTo: "",
-            whatsappTo: "",
-            emailSubject: `Proposition digitale Sen-E-Carte pour ${l.companyName || "votre structure"}`,
-            emailDraft:
-              l.emailPitch ||
-              `Bonjour,\n\nSen-E-Carte accompagne les structures de votre secteur au Sénégal avec des solutions concrètes (cartes QR-NFC, plateformes SaaS et IA).\n\nCordialement,\nAhmed Tall — DG Sen-E-Carte (${DIRECTOR_EMAIL})`,
-            whatsappDraft:
-              l.whatsappPitch ||
-              `Bonjour, c'est Ahmed Tall de Sen-E-Carte. Nous avons une solution digitale adaptée à ${l.companyName || "votre organisation"}. Puis-je vous la présenter ?`,
-            status: "EN_ATTENTE",
-          })
+          ) => {
+            const cname = l.companyName || "Entreprise cible Sénégal";
+            const ccity = l.city || selectedCity;
+            return {
+              id: `ai-${Date.now()}-${idx}`,
+              companyName: cname,
+              contactRole: l.decisionMakerRole || l.contactRole || "Direction générale",
+              sector: l.sector || slug,
+              city: ccity,
+              score: l.score || 88,
+              emailTo: "",
+              emailMxStatus: "UNKNOWN",
+              accountInsight: l.painPoint || "",
+              googleContactSearchUrl: `https://www.google.com/search?q=${encodeURIComponent(
+                `"${cname}" ${ccity} Sénégal email OR contact OR whatsapp`
+              )}`,
+              whatsappTo: "",
+              emailSubject:
+                l.emailSubject || `Proposition digitale Sen-E-Carte pour ${cname}`,
+              emailDraft:
+                l.emailBody ||
+                l.emailPitch ||
+                `Bonjour,\n\nSen-E-Carte accompagne des structures de votre secteur au Sénégal avec des solutions concrètes (cartes QR et NFC, plateformes métiers et intelligence artificielle).\n\nBien cordialement,\nAhmed Tall\nDirecteur général de Sen-E-Carte (${DIRECTOR_EMAIL})`,
+              whatsappDraft:
+                l.whatsappScript ||
+                l.whatsappPitch ||
+                `Bonjour, je suis Ahmed Tall de Sen-E-Carte à Dakar. Nous avons une solution digitale adaptée à ${cname}. Puis-je vous la présenter en quelques minutes ?`,
+              status: "EN_ATTENTE",
+            };
+          }
         );
         setProspects((prev) => [...mapped, ...prev]);
         setFeedbackMsg(
-          `${mapped.length} nouveaux prospects générés et mis en attente de votre accord avant envoi.`
+          `${mapped.length} nouveaux prospects générés avec scripts personnalisés et mis en attente de votre accord avant envoi.`
         );
       } else {
         setFeedbackMsg("Impossible de générer des prospects pour le moment.");
@@ -407,7 +465,7 @@ export default function SuperAdminPage() {
     }
   };
 
-  // Run autonomous live social/web hunt
+  // Run autonomous live social/web hunt (Jarvis SDR avec filtrage DNS MX anti-bounce)
   const handleRunLiveHunt = async () => {
     setIsSearching(true);
     setFeedbackMsg("");
@@ -415,42 +473,97 @@ export default function SuperAdminPage() {
       const res = await fetch("/api/cron/prospection-autonome?fromAdmin=1");
       const data = await res.json();
       if (res.ok && Array.isArray(data.leads)) {
-        const topLeads: ProspectItem[] = data.leads.slice(0, 6).map(
+        const topLeads: ProspectItem[] = data.leads.slice(0, 8).map(
           (
             l: {
               id?: string;
               companyName?: string;
+              sector?: string;
+              region?: string;
               sourceNetwork?: string;
               solutionName?: string;
+              accountInsight?: string;
               score?: number;
+              emailSubject?: string;
+              emailBody?: string;
               whatsappPitch?: string;
+              followUpDay3Whatsapp?: string;
+              followUpDay7Email?: string;
               sourceUrl?: string;
               contactEmail?: string;
+              emailVerifiedMx?: boolean;
+              emailVerificationReason?: string;
+              rejectedEmail?: string;
+              rejectedReason?: string;
+              googleContactSearchUrl?: string;
               contactWhatsapp?: string;
             },
             idx: number
-          ) => ({
-            id: `live-${Date.now()}-${idx}`,
-            companyName: l.companyName || "Prospect Web & réseaux",
-            contactRole: `Source : ${l.sourceNetwork || "Web"}`,
-            sector: l.solutionName || "Solutions Sen-E-Carte",
-            city: "Sénégal",
-            score: l.score || 89,
-            emailTo: l.contactEmail && !isDirectorEmail(l.contactEmail) ? l.contactEmail : "",
-            whatsappTo: l.contactWhatsapp && !isDirectorWhatsapp(l.contactWhatsapp) ? l.contactWhatsapp : "",
-            sourceUrl: l.sourceUrl || "",
-            emailSubject: `Partenariat digital Sen-E-Carte — ${l.companyName || "Sénégal"}`,
-            emailDraft: `Bonjour,\n\nNous avons repéré votre activité (${l.sourceUrl || "en ligne"}) et souhaitons vous présenter notre solution « ${l.solutionName || "Sen-E-Carte"} » déjà déployée au Sénégal.\n\nDisponible pour un court échange cette semaine ?\n\nCordialement,\nAhmed Tall — DG Sen-E-Carte (${DIRECTOR_EMAIL})`,
-            whatsappDraft:
-              l.whatsappPitch ||
-              `Bonjour, c'est Ahmed Tall de Sen-E-Carte. Nous proposons des solutions digitales sur-mesure pour votre secteur au Sénégal.`,
-            status: "EN_ATTENTE",
-          })
+          ) => {
+            const safeEmail =
+              l.contactEmail && l.emailVerifiedMx && !isDirectorEmail(l.contactEmail)
+                ? l.contactEmail
+                : "";
+            const cname = l.companyName || "Prospect Web & réseaux";
+            const ccity = l.region || "Sénégal";
+            return {
+              id: `live-${Date.now()}-${idx}`,
+              companyName: cname,
+              contactRole: `Source : ${l.sourceNetwork || "Web"}`,
+              sector: l.sector || l.solutionName || "Solutions Sen-E-Carte",
+              city: ccity,
+              score: l.score || 89,
+              emailTo: safeEmail,
+              emailMxStatus: safeEmail
+                ? "VERIFIED"
+                : l.rejectedEmail
+                ? "INVALID"
+                : "UNKNOWN",
+              emailMxReason: l.emailVerificationReason || "",
+              rejectedEmail: l.rejectedEmail || "",
+              rejectedReason: l.rejectedReason || "",
+              googleContactSearchUrl:
+                l.googleContactSearchUrl ||
+                `https://www.google.com/search?q=${encodeURIComponent(
+                  `"${cname}" ${ccity} Sénégal email OR gmail OR contact`
+                )}`,
+              accountInsight: l.accountInsight || "",
+              whatsappTo:
+                l.contactWhatsapp && !isDirectorWhatsapp(l.contactWhatsapp)
+                  ? l.contactWhatsapp
+                  : "",
+              sourceUrl: l.sourceUrl || "",
+              emailSubject:
+                l.emailSubject || `Bonjour ${cname}, un court échange avec Sen-E-Carte`,
+              emailDraft:
+                l.emailBody ||
+                `Bonjour,\n\nJ'ai pris connaissance de votre activité (${l.sourceUrl || "en ligne"}) et je souhaitais vous présenter notre solution « ${l.solutionName || "Sen-E-Carte"} », déjà déployée au Sénégal.\n\nSeriez-vous disponible pour un court échange cette semaine ?\n\nBien cordialement,\nAhmed Tall\nDirecteur général de Sen-E-Carte (${DIRECTOR_EMAIL})`,
+              whatsappDraft:
+                l.whatsappPitch ||
+                `Bonjour, je suis Ahmed Tall de Sen-E-Carte à Dakar. Nous proposons des solutions digitales sur mesure pour votre secteur au Sénégal. Seriez-vous disponible 5 minutes cette semaine ?`,
+              followUpDay3Whatsapp: l.followUpDay3Whatsapp || "",
+              followUpDay7Email: l.followUpDay7Email || "",
+              status: "EN_ATTENTE",
+            };
+          }
         );
-        const withContacts = topLeads.filter((x) => x.emailTo || x.whatsappTo).length;
-        setProspects((prev) => [...topLeads, ...prev]);
+
+        let addedCount = 0;
+        setProspects((prev) => {
+          const existingKeys = new Set(
+            prev.map((x) => (x.sourceUrl || x.companyName).trim().toLowerCase())
+          );
+          const fresh = topLeads.filter(
+            (x) => !existingKeys.has((x.sourceUrl || x.companyName).trim().toLowerCase())
+          );
+          addedCount = fresh.length;
+          return [...fresh, ...prev];
+        });
+
+        const verifiedEmailCount = topLeads.filter((x) => x.emailMxStatus === "VERIFIED").length;
+        const blockedBounceCount = topLeads.filter((x) => Boolean(x.rejectedEmail)).length;
         setFeedbackMsg(
-          `Chasse autonome terminée : ${topLeads.length} prospects ajoutés (${withContacts} avec email/WhatsApp extrait automatiquement), en attente de votre accord.`
+          `Chasse autonome terminée : ${addedCount || topLeads.length} prospects ajoutés (${verifiedEmailCount} emails vérifiés MX ✅, ${blockedBounceCount} adresses expirées bloquées anti-bounce 🛡️).`
         );
       }
     } catch {
@@ -458,6 +571,90 @@ export default function SuperAdminPage() {
     } finally {
       setIsSearching(false);
     }
+  };
+
+  // Vérification DNS MX en direct d'une adresse email saisie ou extraite
+  const handleVerifyProspectEmail = async (p: ProspectItem) => {
+    const email = (p.emailTo || "").trim();
+    if (!email) {
+      setFeedbackMsg(`Saisissez d'abord une adresse email pour ${p.companyName} avant de la vérifier.`);
+      return;
+    }
+    setVerifyingId(p.id);
+    setFeedbackMsg("");
+    try {
+      const res = await fetch("/api/super-admin/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        const isOk = Boolean(data.validSyntax && data.hasMx);
+        setProspects((prev) =>
+          prev.map((item) =>
+            item.id === p.id
+              ? {
+                  ...item,
+                  emailMxStatus: isOk ? "VERIFIED" : "INVALID",
+                  emailMxReason: data.reason || "",
+                  emailSuggestion: data.suggestion || "",
+                }
+              : item
+          )
+        );
+        setFeedbackMsg(
+          isOk
+            ? `Email vérifié MX ✅ (${email}) : ${data.reason}`
+            : `Email invalide ❌ (${email}) : ${data.reason}${data.suggestion ? ` Essayez : ${data.suggestion}` : ""}`
+        );
+      } else {
+        setFeedbackMsg(data.error || "Impossible de vérifier cet email.");
+      }
+    } catch {
+      setFeedbackMsg("Erreur réseau lors de la vérification DNS MX.");
+    } finally {
+      setVerifyingId(null);
+    }
+  };
+
+  // Export CSV du pipeline prospects
+  const handleExportProspectsCsv = () => {
+    const headers = [
+      "Entreprise",
+      "Secteur",
+      "Ville",
+      "Score",
+      "Statut",
+      "Email",
+      "Statut MX",
+      "WhatsApp",
+      "Site Web",
+    ];
+    const escapeCsv = (val: string) => `"${String(val || "").replace(/"/g, '""')}"`;
+    const rows = prospects.map((p) =>
+      [
+        p.companyName,
+        p.sector,
+        p.city,
+        String(p.score),
+        p.status,
+        p.emailTo,
+        p.emailMxStatus || "UNKNOWN",
+        p.whatsappTo,
+        p.sourceUrl || "",
+      ]
+        .map(escapeCsv)
+        .join(";")
+    );
+    const csv = "\uFEFF" + [headers.join(";"), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sen-e-carte-prospects-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   // Approve & Send Email (requires explicit Director click — sent to REAL prospect, reply-to Ahmed Tall)
@@ -494,12 +691,31 @@ export default function SuperAdminPage() {
         setProspects((prev) =>
           prev.map((item) =>
             item.id === p.id
-              ? { ...item, status: "EMAIL_ENVOYE", lastNote: data.note }
+              ? {
+                  ...item,
+                  status: "EMAIL_ENVOYE",
+                  emailMxStatus: "VERIFIED",
+                  lastNote: data.note,
+                }
               : item
           )
         );
         setFeedbackMsg(data.note || "Email validé et envoyé avec succès.");
       } else {
+        if (data.blockedAntiBounce) {
+          setProspects((prev) =>
+            prev.map((item) =>
+              item.id === p.id
+                ? {
+                    ...item,
+                    emailMxStatus: "INVALID",
+                    emailMxReason: data.error || "Domaine sans serveur mail MX.",
+                    emailSuggestion: data.suggestion || "",
+                  }
+                : item
+            )
+          );
+        }
         setFeedbackMsg(data.error || "Échec de l'envoi email.");
       }
     } catch {
@@ -535,7 +751,19 @@ export default function SuperAdminPage() {
 
   const updateProspectField = (id: string, field: keyof ProspectItem, value: string) => {
     setProspects((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        if (field === "emailTo") {
+          return {
+            ...item,
+            emailTo: value,
+            emailMxStatus: "UNKNOWN",
+            emailMxReason: "",
+            emailSuggestion: "",
+          };
+        }
+        return { ...item, [field]: value };
+      })
     );
   };
 
@@ -596,6 +824,17 @@ export default function SuperAdminPage() {
     setNewCtrTitle("");
   };
 
+  // Checking server session
+  if (authChecking) {
+    return (
+      <div className="min-h-[80vh] bg-slate-50 flex items-center justify-center px-4 py-16">
+        <div className="text-xs font-bold text-slate-500">
+          Vérification de votre session sécurisée...
+        </div>
+      </div>
+    );
+  }
+
   // Login screen
   if (!authenticated) {
     return (
@@ -607,7 +846,7 @@ export default function SuperAdminPage() {
             </div>
             <h1 className="text-2xl font-extrabold">Espace Super Admin</h1>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Poste de pilotage privé réservé au directeur <strong>Ahmed Tall</strong> — Prospection IA avec validation, factures SYSCOHADA, devis &amp; suivi des contrats.
+              Poste de pilotage privé réservé au directeur <strong>Ahmed Tall</strong>. Session sécurisée côté serveur (cookie HttpOnly signé).
             </p>
           </div>
           <form onSubmit={handleLogin} className="p-7 space-y-4">
@@ -628,7 +867,7 @@ export default function SuperAdminPage() {
                 autoFocus
               />
               <p className="text-[11px] text-slate-500">
-                Code d&apos;accès par défaut en environnement local : <code className="font-mono font-bold text-slate-800">2026</code> (modifiable via <code className="font-mono">NEXT_PUBLIC_SUPER_ADMIN_PIN</code>).
+                Vérification sécurisée côté serveur avec protection anti-force brute et session chiffrée de 12 h.
               </p>
             </div>
             {pinError && (
@@ -638,9 +877,10 @@ export default function SuperAdminPage() {
             )}
             <button
               type="submit"
-              className="btn-glow-emerald w-full py-3 rounded-xl text-brand-950 font-extrabold text-sm cursor-pointer"
+              disabled={authSubmitting}
+              className="btn-glow-emerald w-full py-3 rounded-xl text-brand-950 font-extrabold text-sm cursor-pointer disabled:opacity-50"
             >
-              Ouvrir le poste de pilotage
+              {authSubmitting ? "Vérification sécurisée..." : "Ouvrir le poste de pilotage"}
             </button>
             <div className="text-center pt-1">
               <Link href="/" className="text-xs font-bold text-slate-500 hover:text-sky-700">
@@ -758,9 +998,19 @@ export default function SuperAdminPage() {
               </div>
             </div>
 
-            <div className="pt-6 border-t border-slate-200 text-xs text-slate-500 flex flex-wrap justify-between gap-2">
-              <span>Conforme aux normes SYSCOHADA · Direction technique : Ahmed Tall</span>
-              <span>www.senecarte.com</span>
+            <div className="pt-6 border-t border-slate-200 text-[11px] text-slate-500 space-y-1.5">
+              <div className="flex flex-wrap justify-between gap-2 font-semibold text-slate-700">
+                <span>TALL AHMED (Entreprise Individuelle) · Nom commercial : SEN-E-CARTE</span>
+                <span>N.I.N.E.A. : 012857275 · RCCM : SN.DKR.2026.A.7626</span>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2">
+                <span>Banque Islamique du Sénégal (BIS) — Agence Indépendance · RIB : SN0790111425117675800177</span>
+                <span>IBAN : SN08SN0790111425117675800177 · SWIFT : ISSNSNDA</span>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 pt-1">
+                <span>Keur Mbaye Fall, Quartier Darou Salam, Pikine — Dakar, Sénégal · Conforme SYSCOHADA</span>
+                <span>www.senecarte.com</span>
+              </div>
             </div>
           </div>
         </div>
@@ -771,6 +1021,26 @@ export default function SuperAdminPage() {
   const filteredBilling = billingDocs.filter(
     (d) => billingFilter === "TOUS" || d.kind === billingFilter
   );
+
+  const filteredProspects = useMemo(() => {
+    const q = prospectSearch.trim().toLowerCase();
+    return prospects.filter((p) => {
+      if (prospectFilter === "EN_ATTENTE" && p.status !== "EN_ATTENTE") return false;
+      if (prospectFilter === "MX_VERIFIES" && p.emailMxStatus !== "VERIFIED") return false;
+      if (
+        prospectFilter === "ENVOYES" &&
+        p.status !== "EMAIL_ENVOYE" &&
+        p.status !== "WHATSAPP_ENVOYE"
+      )
+        return false;
+      if (prospectFilter === "REJETE" && p.status !== "REJETE") return false;
+      if (q) {
+        const hay = `${p.companyName} ${p.sector} ${p.city} ${p.emailTo} ${p.whatsappTo}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [prospects, prospectFilter, prospectSearch]);
 
   return (
     <div className="bg-slate-50 min-h-screen pb-20">
@@ -1036,17 +1306,89 @@ export default function SuperAdminPage() {
                   {feedbackMsg}
                 </div>
               )}
+
+              {/* Filtres rapides, recherche et export CSV */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: "TOUS" as const, label: `Tous (${prospects.length})` },
+                    {
+                      id: "EN_ATTENTE" as const,
+                      label: `À valider (${prospects.filter((x) => x.status === "EN_ATTENTE").length})`,
+                    },
+                    {
+                      id: "MX_VERIFIES" as const,
+                      label: `MX vérifiés ✅ (${prospects.filter((x) => x.emailMxStatus === "VERIFIED").length})`,
+                    },
+                    {
+                      id: "ENVOYES" as const,
+                      label: `Envoyés (${prospects.filter((x) => x.status === "EMAIL_ENVOYE" || x.status === "WHATSAPP_ENVOYE").length})`,
+                    },
+                    {
+                      id: "REJETE" as const,
+                      label: `Rejetés (${prospects.filter((x) => x.status === "REJETE").length})`,
+                    },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setProspectFilter(f.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                        prospectFilter === f.id
+                          ? "bg-[#071A30] text-emerald-300"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={prospectSearch}
+                      onChange={(e) => setProspectSearch(e.target.value)}
+                      placeholder="Rechercher entreprise, secteur, email..."
+                      className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium w-60"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExportProspectsCsv}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* Liste des prospects avec édition des notes & boutons d'approbation */}
+            {/* Liste des prospects avec édition des notes, vérification MX & boutons d'approbation */}
             <div className="space-y-4">
-              {prospects.map((p) => (
+              {filteredProspects.length === 0 && (
+                <div className="rounded-3xl bg-white border border-slate-200 p-8 text-center text-xs font-bold text-slate-500">
+                  Aucun prospect ne correspond à ce filtre. Lancez une chasse autonome ou modifiez vos critères.
+                </div>
+              )}
+              {filteredProspects.map((p) => {
+                const googleSearchUrl =
+                  p.googleContactSearchUrl ||
+                  `https://www.google.com/search?q=${encodeURIComponent(
+                    `"${p.companyName}" ${p.city} Sénégal email OR gmail OR contact`
+                  )}`;
+                const isEmailBlocked = p.emailMxStatus === "INVALID";
+                const canOpenGmail = Boolean(p.emailTo && p.emailMxStatus === "VERIFIED");
+
+                return (
                 <div
                   key={p.id}
                   className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
+                    <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-base sm:text-lg font-extrabold text-slate-950">
                           {p.companyName}
@@ -1054,6 +1396,16 @@ export default function SuperAdminPage() {
                         <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
                           Score {p.score}/100
                         </span>
+                        {p.emailMxStatus === "VERIFIED" && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold">
+                            Email MX vérifié ✅
+                          </span>
+                        )}
+                        {p.emailMxStatus === "INVALID" && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-extrabold">
+                            Domaine invalide ❌ (anti-bounce)
+                          </span>
+                        )}
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
                             p.status === "EN_ATTENTE"
@@ -1072,8 +1424,28 @@ export default function SuperAdminPage() {
                             : "Archivé / rejeté"}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-500 mt-1">
-                        {p.contactRole} · {p.sector} · {p.city}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                        <span>{p.contactRole} · {p.sector} · {p.city}</span>
+                        {p.sourceUrl && (
+                          <a
+                            href={p.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-sky-700 hover:underline font-semibold"
+                          >
+                            <span>Site source</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                        <a
+                          href={googleSearchUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-amber-700 hover:underline font-semibold"
+                        >
+                          <Search className="w-3 h-3" />
+                          <span>Chercher email actif sur Google</span>
+                        </a>
                       </div>
                     </div>
 
@@ -1091,11 +1463,83 @@ export default function SuperAdminPage() {
                     </button>
                   </div>
 
+                  {/* Alerte anti-bounce si un email mort (NXDOMAIN) a été filtré automatiquement */}
+                  {p.rejectedEmail && !p.emailTo && (
+                    <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Protection anti-bounce :</strong> l&apos;adresse{" "}
+                          <code className="font-mono font-bold">{p.rejectedEmail}</code> a été
+                          bloquée automatiquement ({p.rejectedReason || "domaine sans serveur mail MX"}).
+                        </span>
+                      </div>
+                      <a
+                        href={googleSearchUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-1 rounded-lg bg-white border border-rose-200 text-rose-800 font-bold hover:bg-rose-100"
+                      >
+                        Trouver email actif ↗
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Analyse ICP & Relances J+3 / J+7 */}
+                  {(p.accountInsight || p.followUpDay3Whatsapp || p.followUpDay7Email) && (
+                    <details className="rounded-2xl bg-sky-50/60 border border-sky-200/80 px-4 py-2.5 text-xs">
+                      <summary className="cursor-pointer font-extrabold text-sky-900 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+                        <span>Analyse ICP &amp; séquence de relances (J+3 WhatsApp / J+7 Email)</span>
+                      </summary>
+                      <div className="pt-2.5 space-y-2 text-slate-700">
+                        {p.accountInsight && (
+                          <p>
+                            <strong className="text-sky-900">Angle prioritaire :</strong> {p.accountInsight}
+                          </p>
+                        )}
+                        {p.followUpDay3Whatsapp && (
+                          <div className="p-2.5 rounded-xl bg-white border border-emerald-200 space-y-1.5">
+                            <div className="font-bold text-emerald-800">Relance J+3 (WhatsApp) :</div>
+                            <p className="whitespace-pre-line">{p.followUpDay3Whatsapp}</p>
+                            {p.whatsappTo && (
+                              <a
+                                href={`https://wa.me/${p.whatsappTo.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(p.followUpDay3Whatsapp)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 hover:underline"
+                              >
+                                <MessageCircle className="w-3 h-3" />
+                                <span>Ouvrir la relance J+3 dans WhatsApp ↗</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                        {p.followUpDay7Email && (
+                          <div className="p-2.5 rounded-xl bg-white border border-slate-200 space-y-1">
+                            <div className="font-bold text-slate-800">Clôture douce J+7 (Email) :</div>
+                            <p className="whitespace-pre-line">{p.followUpDay7Email}</p>
+                          </div>
+                        )}
+                      </div>
+                    </details>
+                  )}
+
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {/* Bloc Note Email */}
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                      <div className="text-xs font-extrabold text-sky-800">
-                        Note email rédigée par l&apos;agent (modifiable avant accord)
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-xs font-extrabold text-sky-800">
+                          Note email rédigée par l&apos;agent (vérification MX anti-bounce)
+                        </div>
+                        <button
+                          type="button"
+                          disabled={verifyingId === p.id || !p.emailTo}
+                          onClick={() => handleVerifyProspectEmail(p)}
+                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-extrabold cursor-pointer disabled:opacity-50"
+                        >
+                          {verifyingId === p.id ? "Vérification..." : "Vérifier MX"}
+                        </button>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
@@ -1103,7 +1547,13 @@ export default function SuperAdminPage() {
                           value={p.emailTo}
                           onChange={(e) => updateProspectField(p.id, "emailTo", e.target.value)}
                           placeholder="Email réel de la structure (ex : contact@structure.sn)"
-                          className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium"
+                          className={`px-3 py-2 rounded-lg border bg-white text-xs font-medium ${
+                            p.emailMxStatus === "VERIFIED"
+                              ? "border-emerald-400"
+                              : p.emailMxStatus === "INVALID"
+                              ? "border-rose-400 bg-rose-50/40"
+                              : "border-slate-300"
+                          }`}
                         />
                         <input
                           type="text"
@@ -1113,25 +1563,68 @@ export default function SuperAdminPage() {
                           className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium"
                         />
                       </div>
+                      {p.emailMxReason && (
+                        <div
+                          className={`text-[11px] font-bold flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg ${
+                            p.emailMxStatus === "VERIFIED"
+                              ? "bg-emerald-50 text-emerald-800"
+                              : p.emailMxStatus === "INVALID"
+                              ? "bg-rose-50 text-rose-800"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          <span>{p.emailMxReason}</span>
+                          {p.emailSuggestion && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateProspectField(p.id, "emailTo", p.emailSuggestion || "")
+                              }
+                              className="underline font-extrabold cursor-pointer"
+                            >
+                              Corriger → {p.emailSuggestion}
+                            </button>
+                          )}
+                        </div>
+                      )}
                       <textarea
                         rows={4}
                         value={p.emailDraft}
                         onChange={(e) => updateProspectField(p.id, "emailDraft", e.target.value)}
                         className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs leading-relaxed"
                       />
-                      <button
-                        type="button"
-                        disabled={sendingId === p.id}
-                        onClick={() => handleApproveAndSendEmail(p)}
-                        className="btn-glow-navy w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
-                      >
-                        <Send className="w-3.5 h-3.5 text-sky-300" />
-                        <span>
-                          {sendingId === p.id
-                            ? "Envoi en cours..."
-                            : "Approuver (Ahmed Tall) & envoyer par email"}
-                        </span>
-                      </button>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <button
+                          type="button"
+                          disabled={sendingId === p.id || isEmailBlocked}
+                          onClick={() => handleApproveAndSendEmail(p)}
+                          className="btn-glow-navy flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                        >
+                          <Send className="w-3.5 h-3.5 text-sky-300" />
+                          <span>
+                            {sendingId === p.id
+                              ? "Vérification MX & envoi..."
+                              : isEmailBlocked
+                              ? "Envoi bloqué (domaine invalide)"
+                              : "Approuver & envoyer par email"}
+                          </span>
+                        </button>
+                        {canOpenGmail && (
+                          <a
+                            href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+                              p.emailTo
+                            )}&su=${encodeURIComponent(p.emailSubject)}&body=${encodeURIComponent(
+                              p.emailDraft
+                            )}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-sky-800 text-xs font-extrabold"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Gmail</span>
+                          </a>
+                        )}
+                      </div>
                     </div>
 
                     {/* Bloc Note WhatsApp */}
@@ -1170,7 +1663,8 @@ export default function SuperAdminPage() {
                     </div>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -1548,7 +2042,7 @@ export default function SuperAdminPage() {
                   setIsSearching(true);
                   setFeedbackMsg("");
                   try {
-                    const res = await fetch("/api/cron/veille-marketing-hebdo");
+                    const res = await fetch("/api/cron/veille-marketing-hebdo?fromAdmin=1");
                     const data = await res.json();
                     setFeedbackMsg(
                       data?.emailStatus?.note ||

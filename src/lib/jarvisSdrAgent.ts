@@ -8,7 +8,6 @@
  *   - LangGraph Research-First SDR : anti-répétition, anti-concurrents, human-in-the-loop
  */
 
-import dns from "dns";
 import {
   extractContactsFromUrlAndSnippet,
   type ExtractedContacts,
@@ -27,6 +26,10 @@ export interface JarvisProspect {
   accountInsight: string;
   contactEmail: string;
   emailVerifiedMx: boolean;
+  emailVerificationReason: string;
+  rejectedEmail?: string;
+  rejectedReason?: string;
+  googleContactSearchUrl: string;
   contactWhatsapp: string;
   phoneDisplay: string;
   emailSubject: string;
@@ -54,218 +57,218 @@ const WEEKLY_CAMPAIGNS: DailyCampaign[][] = [
   // Dimanche (0) — Santé, Cliniques, IPM & Pharmacies
   [
     {
-      sector: "Cliniques & Centres Médicaux",
+      sector: "Cliniques et centres médicaux",
       city: "Dakar",
       query: '"clinique" Dakar Sénégal "contact" OR "rendez-vous" -pdf -wikipedia -tanelhealth',
-      recommendedOffer: "Pass santé QR-NFC anti-fraude & portail lettres de garantie SenMutuelles / Sen-E-Carte",
+      recommendedOffer: "la mise en place de cartes santé QR et NFC anti-fraude et d'un portail de lettres de garantie",
       proofPoint: "déjà déployé sur le réseau MSD Dakar / SenMutuelles et avec ENDA Santé",
     },
     {
-      sector: "IPM & Mutuelles d'Entreprise",
+      sector: "IPM et mutuelles d'entreprise",
       city: "Dakar / Thiès",
       query: '"mutuelle de santé" OR "IPM" Sénégal Dakar "contact" -pdf -tanelhealth -gouv.sn',
-      recommendedOffer: "Digitalisation complète des cartes d'assurés QR-NFC, cotisations Wave/OM et tiers-payant",
-      proofPoint: "utilisé sur le terrain pour les cartes CSU/MSD avec vérification QR instantanée",
+      recommendedOffer: "la digitalisation des cartes d'assurés QR et NFC, des cotisations Wave ou Orange Money et du tiers-payant",
+      proofPoint: "déjà utilisé sur le terrain pour les cartes CSU et MSD avec vérification instantanée",
     },
     {
-      sector: "Laboratoires d'Analyses Médicales",
+      sector: "Laboratoires d'analyses médicales",
       city: "Dakar",
       query: '"laboratoire d\'analyses médicales" Dakar Sénégal contact',
-      recommendedOffer: "Portail résultats patients sécurisé par QR code & prise en charge mutuelles",
-      proofPoint: "conforme au secret médical et à la Loi CDP 2008-12 du Sénégal",
+      recommendedOffer: "un portail sécurisé de remise des résultats par QR code avec prise en charge mutuelles",
+      proofPoint: "conforme au secret médical et à la loi CDP 2008-12 du Sénégal",
     },
     {
-      sector: "ONG & Fondations Santé",
+      sector: "ONG et fondations santé",
       city: "Dakar",
       query: '"ONG" "santé" Dakar Sénégal "contact" OR "nous contacter" -pdf',
-      recommendedOffer: "Plateforme de suivi bénéficiaires, cartes numériques QR et tableaux de bord bailleurs",
-      proofPoint: "références terrain avec la Fondation Nous Cims, la JICA et ENDA Santé",
+      recommendedOffer: "une plateforme de suivi des bénéficiaires avec cartes numériques et tableaux de bord bailleurs",
+      proofPoint: "appuyé par nos réalisations terrain avec la Fondation Nous Cims, la JICA et ENDA Santé",
     },
   ],
-  // Lundi (1) — Cabinets d'Avocats, Notaires & Experts-Comptables
+  // Lundi (1) — Cabinets d'avocats, notaires et experts-comptables
   [
     {
-      sector: "Cabinets d'Avocats",
+      sector: "Cabinets d'avocats",
       city: "Dakar",
       query: '"cabinet d\'avocats" Dakar Sénégal "contact" -article -blog -avantages',
-      recommendedOffer: "Suite LegalTech Sen-E-Carte : OCR intelligent des dossiers, agenda audiences et facturation OHADA",
+      recommendedOffer: "la numérisation intelligente des dossiers par OCR, l'agenda des audiences et la facturation OHADA",
       proofPoint: "déjà déployé pour le Cabinet Maître Ibrahima Mbengue à Dakar",
     },
     {
-      sector: "Études Notariales",
+      sector: "Études notariales",
       city: "Dakar / Saly",
       query: '"étude notariale" OR "notaire" Dakar Sénégal contact',
-      recommendedOffer: "GED sécurisée des actes, archivage OCR et suivi dossier client en ligne",
-      proofPoint: "hébergement souverain, chiffrement et conformité CDP Sénégal",
+      recommendedOffer: "la gestion électronique sécurisée des actes, l'archivage OCR et le suivi des dossiers clients en ligne",
+      proofPoint: "pensé pour un hébergement souverain, le chiffrement des données et la conformité CDP au Sénégal",
     },
     {
-      sector: "Cabinets d'Expertise Comptable",
+      sector: "Cabinets d'expertise comptable",
       city: "Dakar",
       query: '"cabinet d\'expertise comptable" OR "expert comptable" Dakar Sénégal contact',
-      recommendedOffer: "Portail client dématérialisé, facturation SYSCOHADA et cartes de visite NFC équipe",
-      proofPoint: "interopérable Odoo / SYSCOHADA avec paiements Wave et Orange Money",
+      recommendedOffer: "un portail client dématérialisé, la facturation SYSCOHADA et des cartes de visite NFC pour l'équipe",
+      proofPoint: "compatible Odoo et SYSCOHADA avec encaissement Wave et Orange Money",
     },
     {
-      sector: "Huissiers & Conseils Juridiques",
+      sector: "Huissiers et conseils juridiques",
       city: "Dakar / Thiès",
       query: '"conseil juridique" OR "cabinet juridique" Dakar Sénégal contact',
-      recommendedOffer: "Gestion électronique des constats/dossiers et agenda numérique automatisé",
-      proofPoint: "réduction de 60 % du temps de recherche documentaire grâce à l'OCR",
+      recommendedOffer: "la gestion électronique des constats et dossiers avec agenda numérique automatisé",
+      proofPoint: "conçu pour réduire nettement le temps de recherche documentaire grâce à l'OCR",
     },
   ],
-  // Mardi (2) — Écoles Privées, Instituts & Universités
+  // Mardi (2) — Écoles privées, instituts et universités
   [
     {
-      sector: "Écoles Privées & Groupes Scolaires",
+      sector: "Écoles privées et groupes scolaires",
       city: "Dakar",
       query: '"groupe scolaire" OR "école privée" Dakar Sénégal "contact" OR "inscription"',
-      recommendedOffer: "Cartes scolaires intelligentes QR-NFC (pointage, cantine, scolarité Wave/OM & CMU élèves)",
-      proofPoint: "solution clé en main avec portail parents et reçu automatique",
+      recommendedOffer: "des cartes scolaires intelligentes QR et NFC pour le pointage, la cantine, la scolarité Wave/Orange Money et la CMU élèves",
+      proofPoint: "livré clé en main avec portail parents et reçus automatiques",
     },
     {
-      sector: "Instituts Supérieurs & Universités Privées",
+      sector: "Instituts supérieurs et universités privées",
       city: "Dakar / Diamniadio",
       query: '"institut supérieur" OR "université privée" Dakar Sénégal "admissions" OR "contact"',
-      recommendedOffer: "Cartes étudiantes NFC, diplômes vérifiables par QR code infalsifiable et LMS",
-      proofPoint: "anti-fraude diplômes et paiement des mensualités via Wave & Orange Money",
+      recommendedOffer: "des cartes étudiantes NFC, des diplômes vérifiables par QR code infalsifiable et un espace pédagogique en ligne",
+      proofPoint: "pensé contre la fraude documentaire avec paiement des mensualités via Wave et Orange Money",
     },
     {
-      sector: "Centres de Formation Professionnelle",
+      sector: "Centres de formation professionnelle",
       city: "Thiès / Dakar",
       query: '"centre de formation" Dakar OR Thiès Sénégal contact',
-      recommendedOffer: "Plateforme E-Learning bilingue et certificats vérifiables par QR code",
-      proofPoint: "suivi des présences et délivrance instantanée des attestations numériques",
+      recommendedOffer: "une plateforme de formation en ligne bilingue et des certificats vérifiables par QR code",
+      proofPoint: "adapté au suivi des présences et à la délivrance rapide des attestations numériques",
     },
     {
-      sector: "Crèches & Établissements Bilingues",
+      sector: "Crèches et établissements bilingues",
       city: "Almadies / Mermoz / Sacré-Cœur",
       query: '"école bilingue" OR "lycée privé" Dakar Sénégal contact',
-      recommendedOffer: "Badge sécurisé parents/élèves QR-NFC et suivi quotidien sur mobile",
-      proofPoint: "sécurité renforcée aux sorties d'école et communication parents instantanée",
+      recommendedOffer: "des badges sécurisés parents et élèves QR/NFC avec suivi quotidien sur mobile",
+      proofPoint: "pensé pour renforcer la sécurité aux sorties d'école et faciliter les échanges avec les parents",
     },
   ],
-  // Mercredi (3) — BTP, Immobilier & Ingénierie
+  // Mercredi (3) — BTP, immobilier et ingénierie
   [
     {
-      sector: "Entreprises BTP & Génie Civil",
+      sector: "Entreprises BTP et génie civil",
       city: "Dakar / Diamniadio",
       query: '"entreprise BTP" OR "génie civil" Dakar Sénégal "contact" -noflaye -yorine',
-      recommendedOffer: "Portail corporate BTP, badges chantier QR-NFC sécurité HSE et gestion DAO/devis",
-      proofPoint: "réalisé pour des acteurs BTP sénégalais avec suivi de chantier et HSE",
+      recommendedOffer: "un portail institutionnel BTP, des badges chantier QR/NFC pour la sécurité HSE et le suivi des devis",
+      proofPoint: "déjà réalisé pour des acteurs du BTP au Sénégal avec suivi de chantier et HSE",
     },
     {
-      sector: "Promoteurs & Agences Immobilières",
+      sector: "Promoteurs et agences immobilières",
       city: "Dakar / Saly / Mbour",
       query: '"agence immobilière" OR "promoteur immobilier" Dakar OR Saly Sénégal contact -noflaye',
-      recommendedOffer: "Site vitrine immobilier haute conversion, visites 3D et cartes de visite NFC commerciaux",
-      proofPoint: "encaissement loyers/réservations Wave & Orange Money sans friction",
+      recommendedOffer: "un site immobilier orienté conversion, la gestion des quittances WhatsApp et des cartes de visite NFC",
+      proofPoint: "compatible avec l'encaissement des loyers et réservations via Wave et Orange Money",
     },
     {
-      sector: "Cabinets d'Architecture & Bureaux d'Études",
+      sector: "Cabinets d'architecture et bureaux d'études",
       city: "Dakar",
       query: '"cabinet d\'architecture" OR "bureau d\'études" BTP Dakar Sénégal contact',
-      recommendedOffer: "Plateforme de présentation de projets, GED plans/chantiers et cartes NFC équipe",
-      proofPoint: "design architectural sobre et partage instantané du portfolio par NFC",
+      recommendedOffer: "une plateforme de présentation de projets, l'archivage des plans et des cartes NFC pour les équipes",
+      proofPoint: "pensé avec une présentation sobre et un partage rapide du portfolio par NFC",
     },
     {
-      sector: "Sociétés de Matériaux & Charpente",
+      sector: "Sociétés de matériaux et charpente",
       city: "Dakar / Rufisque",
       query: '"charpente métallique" OR "matériaux de construction" Dakar Sénégal contact',
-      recommendedOffer: "Catalogue B2B en ligne avec configurateur de devis PDF SYSCOHADA instantané",
-      proofPoint: "facturation conforme NINEA/TVA 18% et suivi commandes clients",
+      recommendedOffer: "un catalogue B2B en ligne avec génération rapide de devis PDF conformes SYSCOHADA",
+      proofPoint: "adapté à la facturation NINEA, TVA 18 % et au suivi des commandes clients",
     },
   ],
-  // Jeudi (4) — Hôtellerie, Tourisme, Transport & Logistique
+  // Jeudi (4) — Hôtellerie, tourisme, transport et logistique
   [
     {
-      sector: "Hôtels & Résidences",
+      sector: "Hôtels et résidences",
       city: "Dakar / Saly",
       query: '"hôtel" Dakar OR Saly Sénégal "réservation" "contact" -booking -tripadvisor -expedia',
-      recommendedOffer: "Réservation directe sans commission (Wave/OM/Carte) et badges/cartes NFC clients",
-      proofPoint: "augmente les réservations directes et réduit les frais des plateformes tierces",
+      recommendedOffer: "la réservation directe sans commission (Wave, Orange Money et carte) et des cartes NFC clients",
+      proofPoint: "conçu pour augmenter les réservations directes et réduire les frais d'intermédiaires",
     },
     {
-      sector: "Transit, Logistique & Transport",
+      sector: "Transit, logistique et transport",
       city: "Port de Dakar",
       query: '"transit" OR "logistique" "Dakar" Sénégal contact',
-      recommendedOffer: "Suivi colis/conteneurs par QR code, portail client et facturation SYSCOHADA",
-      proofPoint: "traçabilité temps réel et alertes WhatsApp automatiques aux clients",
+      recommendedOffer: "le suivi des colis et conteneurs par QR code, un portail client et la facturation SYSCOHADA",
+      proofPoint: "adapté à la traçabilité en temps réel avec alertes WhatsApp automatiques",
     },
     {
-      sector: "Agences de Voyages & Billetterie",
+      sector: "Agences de voyages et billetterie",
       city: "Dakar",
       query: '"agence de voyage" Dakar Sénégal contact',
-      recommendedOffer: "Portail de réservation pèlerinage/voyages avec paiement Wave/OM et badges QR pèlerins",
-      proofPoint: "identification instantanée des groupes et assistance WhatsApp 24/7",
+      recommendedOffer: "un portail de réservation pèlerinage et voyages avec paiement Wave/Orange Money et badges QR",
+      proofPoint: "pratique pour identifier rapidement les groupes et assurer un suivi sur WhatsApp",
     },
     {
-      sector: "Sociétés de Sécurité & Gardiennage",
+      sector: "Sociétés de sécurité et gardiennage",
       city: "Dakar",
       query: '"société de sécurité" OR "gardiennage" Dakar Sénégal contact',
-      recommendedOffer: "Badges agents QR-NFC anti-usurpation et pointage géolocalisé des rondes",
-      proofPoint: "vérification immédiate de l'habilitation d'un agent par simple scan",
+      recommendedOffer: "des badges agents QR et NFC anti-usurpation et le pointage géolocalisé des rondes",
+      proofPoint: "permet de vérifier l'habilitation d'un agent en un simple scan",
     },
   ],
-  // Vendredi (5) — Industries, Agroalimentaire, PME & Coopératives
+  // Vendredi (5) — Industries, agroalimentaire, PME et coopératives
   [
     {
-      sector: "Agroalimentaire & Coopératives",
+      sector: "Agroalimentaire et coopératives",
       city: "Thiès / Saint-Louis / Dakar",
       query: '"agroalimentaire" OR "coopérative agricole" Sénégal contact',
-      recommendedOffer: "Traçabilité lots par QR code, gestion membres/récoltes et paiement Mobile Money",
-      proofPoint: "fonctionne même en zone à faible connexion (mode Offline-First)",
+      recommendedOffer: "la traçabilité des lots par QR code, la gestion des membres et des récoltes et les paiements Mobile Money",
+      proofPoint: "conçu pour fonctionner même dans les zones à faible connexion",
     },
     {
-      sector: "PME Industrielles & Distribution",
-      city: "Zone Industrielle Dakar / Diamniadio",
+      sector: "PME industrielles et distribution",
+      city: "Zone industrielle Dakar / Diamniadio",
       query: '"distribution" OR "industrie" "Dakar" Sénégal "contact" -yorine -noflaye',
-      recommendedOffer: "ERP Odoo SYSCOHADA sur-mesure, gestion multi-entrepôts et badges employés NFC",
-      proofPoint: "facturation TVA 18%, bons de livraison et tableau de bord direction",
+      recommendedOffer: "un outil de gestion Odoo SYSCOHADA sur mesure, le suivi multi-entrepôts et des badges NFC",
+      proofPoint: "adapté à la facturation TVA 18 %, aux bons de livraison et au suivi direction",
     },
     {
-      sector: "Associations, Ordres & GIE",
+      sector: "Associations, ordres et GIE",
       city: "Sénégal",
       query: '"association professionnelle" OR "fédération" Dakar Sénégal contact',
-      recommendedOffer: "Cartes de membre numériques QR-NFC, annuaire officiel et cotisations Wave/OM",
+      recommendedOffer: "des cartes de membre numériques QR et NFC, un annuaire officiel et le suivi des cotisations Wave/Orange Money",
       proofPoint: "déjà éprouvé sur des réseaux fédératifs nationaux au Sénégal",
     },
     {
-      sector: "Énergie Solaire & Services Techniques",
+      sector: "Énergie solaire et services techniques",
       city: "Dakar / Thiès",
       query: '"énergie solaire" Dakar Sénégal contact',
-      recommendedOffer: "CRM devis solaires, suivi maintenance clients par QR équipement et paiements échelonnés",
-      proofPoint: "historique d'intervention accessible sur le terrain en 1 scan",
+      recommendedOffer: "un outil de suivi des devis solaires, la maintenance par QR sur équipement et les paiements échelonnés",
+      proofPoint: "donne accès à l'historique d'intervention sur le terrain en un scan",
     },
   ],
-  // Samedi (6) — Santé Régionale, Assurance, Finance & Cabinets Conseil
+  // Samedi (6) — Santé régionale, assurance, finance et cabinets conseil
   [
     {
-      sector: "Cabinets Médicaux & Dentaires",
+      sector: "Cabinets médicaux et dentaires",
       city: "Dakar / Mermoz / Plateau",
       query: '"cabinet dentaire" OR "centre médical" Dakar Sénégal contact',
-      recommendedOffer: "Prise de rendez-vous en ligne, dossier patient DPI sécurisé et rappels WhatsApp",
-      proofPoint: "réduit les rendez-vous manqués et fluidifie la prise en charge IPM",
+      recommendedOffer: "la prise de rendez-vous en ligne, le dossier patient sécurisé et les rappels WhatsApp",
+      proofPoint: "utile pour limiter les rendez-vous manqués et fluidifier la prise en charge IPM",
     },
     {
-      sector: "Courtiers & Compagnies d'Assurance",
+      sector: "Courtiers et compagnies d'assurance",
       city: "Dakar",
       query: '"courtier en assurance" OR "cabinet de courtage" Dakar Sénégal contact',
-      recommendedOffer: "Attestations et cartes assurés infalsifiables par QR-NFC + suivi sinistres en ligne",
-      proofPoint: "lutte anti-fraude immédiate et meilleure expérience assuré sur mobile",
+      recommendedOffer: "des attestations et cartes assurés vérifiables par QR/NFC ainsi que le suivi des sinistres en ligne",
+      proofPoint: "pensé pour lutter contre la fraude et améliorer le suivi client sur mobile",
     },
     {
-      sector: "Cabinets RH, Recrutement & Conseil",
+      sector: "Cabinets RH, recrutement et conseil",
       city: "Dakar",
       query: '"cabinet de recrutement" OR "cabinet conseil" Dakar Sénégal contact',
-      recommendedOffer: "Cartes de visite digitales NFC corporate pour consultants et portail candidats IA",
-      proofPoint: "image premium immédiate lors des rendez-vous clients B2B",
+      recommendedOffer: "des cartes de visite digitales NFC pour les consultants et un portail candidats dédié",
+      proofPoint: "offre une présentation moderne et soignée lors des rendez-vous clients",
     },
     {
-      sector: "Institutions de Microfinance & SFD",
+      sector: "Institutions de microfinance et SFD",
       city: "Dakar / Thiès / Kaolack",
       query: '"microfinance" OR "mutuelle d\'épargne" Sénégal contact',
-      recommendedOffer: "Cartes membres sécurisées QR-NFC, portail adhérents et notifications automatiques",
-      proofPoint: "sécurité bancaire OWASP et conformité réglementaire UEMOA",
+      recommendedOffer: "des cartes membres sécurisées QR et NFC, un portail adhérents et des notifications automatiques",
+      proofPoint: "conçu dans le respect des exigences de sécurité et de conformité en zone UEMOA",
     },
   ],
 ];
@@ -295,6 +298,11 @@ const EXCLUDED_DOMAINS = [
   "expedia.",
   "fournisseursdeservices.com",
   "senegalpme.sn",
+  "goafricaonline.com",
+  "pagesjaunesdusenegal.com",
+  "expat-dakar.com",
+  "au-senegal.com",
+  "senegalservices.sn",
 ];
 
 function isExcludedUrl(url: string, title: string): boolean {
@@ -339,19 +347,19 @@ async function searchBraveRotated(query: string, offset: number): Promise<Array<
   }
 }
 
-async function verifyEmailMx(email: string): Promise<boolean> {
-  if (!email || !email.includes("@")) return false;
-  const domain = email.split("@")[1]?.trim().toLowerCase();
-  if (!domain) return false;
-  try {
-    const records = await Promise.race([
-      dns.promises.resolveMx(domain),
-      new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 1800)),
-    ]);
-    return Array.isArray(records) && records.length > 0;
-  } catch {
-    return false;
-  }
+/**
+ * Supprime les tics stylistiques typiques des IA (tirets cadratins/demi-cadratins,
+ * doubles espaces) pour un rendu 100 % naturel et humain en français.
+ */
+function humanizeFrenchCopy(text: string): string {
+  return String(text || "")
+    .replace(/\s*[—–]\s*/g, ", ")
+    .replace(/,\s*,/g, ",")
+    .replace(/\.\s*,/g, ".")
+    .replace(/!\s*,/g, "!")
+    .replace(/\?\s*,/g, "?")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
 }
 
 async function draftHumanOutreach(params: {
@@ -370,26 +378,28 @@ async function draftHumanOutreach(params: {
   followUpDay7Email: string;
   aiGenerated: boolean;
 }> {
-  const fallbackInsight = `Structure active en ${params.sector} (${params.city}) — angle prioritaire : ${params.recommendedOffer} (${params.proofPoint}).`;
-  const fallbackSubject = `${params.companyName} × Sen-E-Carte — Échange rapide (digitalisation ${params.sector.toLowerCase()})`;
+  const sectorLower = params.sector.charAt(0).toLowerCase() + params.sector.slice(1);
+  const fallbackInsight = `Structure active dans le secteur ${sectorLower} (${params.city}). Angle prioritaire : ${params.recommendedOffer} (${params.proofPoint}).`;
+  const fallbackSubject = `Bonjour ${params.companyName}, un court échange sur la digitalisation`;
   const fallbackEmail = [
     `Bonjour à toute l'équipe de ${params.companyName},`,
     ``,
-    `Je me permets de vous écrire directement car j'ai pris connaissance de vos activités dans le secteur « ${params.sector} » à ${params.city}.`,
+    `Je me permets de vous écrire directement après avoir découvert vos activités dans le domaine des ${sectorLower} à ${params.city}.`,
     ``,
-    `À travers Sen-E-Carte (www.senecarte.com), nous accompagnons des structures sénégalaises sur ${params.recommendedOffer} — un dispositif ${params.proofPoint}.`,
+    `Avec Sen-E-Carte (www.senecarte.com), nous accompagnons des structures au Sénégal sur ${params.recommendedOffer}. C'est un dispositif ${params.proofPoint}.`,
     ``,
-    `Sans aucun engagement, auriez-vous 10 minutes cette semaine (en visio ou par téléphone) pour voir concrètement ce que cela peut apporter à ${params.companyName} ?`,
+    `Auriez-vous une dizaine de minutes cette semaine, par téléphone ou en visio, pour voir concrètement ce que cela pourrait apporter à ${params.companyName} ?`,
     ``,
     `Bien cordialement,`,
-    `Ahmed TALL`,
-    `Directeur Général — Sen-E-Carte`,
-    `Tél / WhatsApp : +221 77 602 67 83 | www.senecarte.com`,
+    `Ahmed Tall`,
+    `Directeur général de Sen-E-Carte`,
+    `Téléphone et WhatsApp : +221 77 602 67 83`,
+    `www.senecarte.com`,
   ].join("\n");
 
-  const fallbackWhatsapp = `Bonjour ${params.companyName} 👋 Je suis Ahmed Tall, DG de Sen-E-Carte (Dakar). Nous aidons les acteurs du secteur ${params.sector} avec ${params.recommendedOffer} (${params.proofPoint}). Seriez-vous disponible 5 min cette semaine pour un bref échange ?`;
-  const fallbackDay3Wa = `Bonjour ${params.companyName}, je me permets une courte relance suite à mon message d'il y a 3 jours. Je peux vous envoyer une démo vidéo de 2 minutes adaptée à votre activité si c'est plus simple pour vous. Bonne journée ! — Ahmed Tall (Sen-E-Carte)`;
-  const fallbackDay7Email = `Bonjour,\n\nJe ne souhaite pas encombrer votre boîte de réception. Si la digitalisation (${params.recommendedOffer}) n'est pas une priorité ce mois-ci pour ${params.companyName}, aucun souci — gardez simplement mes coordonnées pour le moment opportun.\n\nExcellente continuation,\nAhmed TALL — DG Sen-E-Carte (+221 77 602 67 83)`;
+  const fallbackWhatsapp = `Bonjour ${params.companyName}, je suis Ahmed Tall, directeur général de Sen-E-Carte à Dakar. Nous accompagnons plusieurs structures de votre secteur (${sectorLower}) sur ${params.recommendedOffer}. Seriez-vous disponible 5 minutes cette semaine pour un bref échange ?`;
+  const fallbackDay3Wa = `Bonjour ${params.companyName}, je me permets une petite relance suite à mon message d'il y a quelques jours. Si c'est plus simple pour vous, je peux vous envoyer une courte vidéo de présentation de 2 minutes adaptée à votre activité. Bonne journée, Ahmed Tall.`;
+  const fallbackDay7Email = `Bonjour,\n\nJe ne souhaite pas encombrer votre boîte de réception. Si le sujet de la digitalisation n'est pas une priorité ce mois-ci pour ${params.companyName}, il n'y a aucun souci. Gardez simplement mes coordonnées pour le moment opportun.\n\nJe vous souhaite une excellente continuation.\n\nBien cordialement,\nAhmed Tall\nDirecteur général de Sen-E-Carte\n+221 77 602 67 83`;
 
   const apiKey = process.env.LLM_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
@@ -428,7 +438,7 @@ async function draftHumanOutreach(params: {
           {
             role: "system",
             content:
-              "Tu combines Henry AI (Account Researcher) + Harvey/Sellbird (Cold Email) + AgentSDR (WhatsApp & relances). Tu rédiges au nom d'Ahmed TALL, DG de Sen-E-Carte (www.senecarte.com, WhatsApp +221 77 602 67 83), ton humain, chaleureux, sobre, zéro spam. Réponds STRICTEMENT en JSON valide avec les 6 clés : accountInsight (1 phrase d'analyse stratégique), emailSubject, emailBody (80-115 mots max avec signature Ahmed TALL), whatsappMessage (2-3 phrases naturelles), followUpDay3Whatsapp (relance douce 2 phrases), followUpDay7Email (clôture élégante 3 phrases).",
+              "Tu rédiges des messages de prospection B2B au nom d'Ahmed Tall, directeur général de Sen-E-Carte (www.senecarte.com, +221 77 602 67 83, Dakar). Règles d'écriture impératives pour un style 100 % humain : 1) N'utilise JAMAIS de tiret long (— ou –) ni de puces robotiques, utilise des virgules, des points et des parenthèses naturelles. 2) Respecte strictement la casse française : majuscule uniquement au début des phrases, sur les noms propres (Dakar, Sénégal, Sen-E-Carte, Ahmed Tall) et les sigles (OHADA, IPM, QR, NFC, CDP), jamais de majuscule inutile sur les noms communs (écris 'directeur général', 'cabinets d'avocats', 'études notariales'). 3) Ton chaleureux, direct, sobre, sans emojis excessifs ni formules artificielles. Réponds STRICTEMENT en JSON valide avec les 6 clés : accountInsight (1 phrase simple), emailSubject (court et naturel), emailBody (80-115 mots max avec signature naturelle Ahmed Tall), whatsappMessage (2-3 phrases comme écrites sur téléphone), followUpDay3Whatsapp (relance douce 2 phrases), followUpDay7Email (clôture élégante 3 phrases).",
           },
           {
             role: "user",
@@ -473,12 +483,12 @@ async function draftHumanOutreach(params: {
     const parsed = JSON.parse(jsonMatch[0]);
     if (parsed.emailSubject && parsed.emailBody && parsed.whatsappMessage) {
       return {
-        accountInsight: String(parsed.accountInsight || fallbackInsight).trim(),
-        emailSubject: String(parsed.emailSubject).trim(),
-        emailBody: String(parsed.emailBody).trim(),
-        whatsappMessage: String(parsed.whatsappMessage).trim(),
-        followUpDay3Whatsapp: String(parsed.followUpDay3Whatsapp || fallbackDay3Wa).trim(),
-        followUpDay7Email: String(parsed.followUpDay7Email || fallbackDay7Email).trim(),
+        accountInsight: humanizeFrenchCopy(parsed.accountInsight || fallbackInsight),
+        emailSubject: humanizeFrenchCopy(parsed.emailSubject),
+        emailBody: humanizeFrenchCopy(parsed.emailBody),
+        whatsappMessage: humanizeFrenchCopy(parsed.whatsappMessage),
+        followUpDay3Whatsapp: humanizeFrenchCopy(parsed.followUpDay3Whatsapp || fallbackDay3Wa),
+        followUpDay7Email: humanizeFrenchCopy(parsed.followUpDay7Email || fallbackDay7Email),
         aiGenerated: true,
       };
     }
@@ -562,26 +572,31 @@ export async function runJarvisDailyProspecting(options?: {
     }
   }
 
-  // Enrichissement contacts (/contact inclus) + vérification MX + rédaction humaine multi-étapes (J0/J+3/J+7)
+  // Enrichissement contacts (/contact inclus + vérification DNS MX stricte anti-bounce) + rédaction humaine multi-étapes (J0/J+3/J+7)
   const prospects: JarvisProspect[] = await Promise.all(
     rawCandidates.slice(0, maxProspects).map(async (c, idx) => {
-      const contacts: ExtractedContacts = await extractContactsFromUrlAndSnippet(c.url, c.snippet);
-      const [emailVerifiedMx, copy] = await Promise.all([
-        verifyEmailMx(contacts.email),
-        draftHumanOutreach({
-          companyName: c.companyName,
-          sector: c.sector,
-          city: c.city,
-          snippet: c.snippet,
-          recommendedOffer: c.recommendedOffer,
-          proofPoint: c.proofPoint,
-        }),
-      ]);
+      const [contacts, copy]: [ExtractedContacts, Awaited<ReturnType<typeof draftHumanOutreach>>] =
+        await Promise.all([
+          extractContactsFromUrlAndSnippet(c.url, c.snippet),
+          draftHumanOutreach({
+            companyName: c.companyName,
+            sector: c.sector,
+            city: c.city,
+            snippet: c.snippet,
+            recommendedOffer: c.recommendedOffer,
+            proofPoint: c.proofPoint,
+          }),
+        ]);
+
+      const verifiedEmail = contacts.emailVerifiedMx ? contacts.email : "";
+      const googleContactSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(
+        `"${c.companyName}" ${c.city} Sénégal email OR gmail OR contact OR whatsapp`
+      )}`;
 
       const icpScore = Math.min(
         99,
         70 +
-          (contacts.email ? (emailVerifiedMx ? 15 : 8) : 0) +
+          (verifiedEmail ? 15 : 0) +
           (contacts.whatsapp ? 12 : 0) +
           (c.domain.endsWith(".sn") ? 2 : 0)
       );
@@ -597,8 +612,12 @@ export async function runJarvisDailyProspecting(options?: {
         icpScore,
         recommendedOffer: c.recommendedOffer,
         accountInsight: copy.accountInsight,
-        contactEmail: contacts.email,
-        emailVerifiedMx,
+        contactEmail: verifiedEmail,
+        emailVerifiedMx: contacts.emailVerifiedMx,
+        emailVerificationReason: contacts.emailVerificationReason,
+        rejectedEmail: contacts.rejectedEmail,
+        rejectedReason: contacts.rejectedReason,
+        googleContactSearchUrl,
         contactWhatsapp: contacts.whatsapp,
         phoneDisplay: contacts.phoneDisplay,
         emailSubject: copy.emailSubject,

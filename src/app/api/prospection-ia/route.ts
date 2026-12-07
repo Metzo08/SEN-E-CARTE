@@ -191,17 +191,17 @@ export async function POST(req: Request) {
 
     const leads: ProspectLead[] = templates.map((tpl, idx) => {
       const companyName = customTarget
-        ? `${customTarget} (${tpl.sector} · ${region})`
-        : `${tpl.companyPrefix} — ${region} #${idx + 1}`;
+        ? `${customTarget} (${tpl.sector}, ${region})`
+        : `${tpl.companyPrefix} à ${region} (#${idx + 1})`;
 
-      const whatsappScript = `Bonjour, je suis Ahmed TALL, fondateur de Sen-E-Carte (www.senecarte.com). Nous accompagnons les structures de type ${tpl.sector} à ${region} avec notre solution « ${solution.shortTitle} » pour résoudre : ${tpl.pain.toLowerCase()} Puis-je vous envoyer une courte démo de 2 minutes sur WhatsApp ?`;
+      const whatsappScript = `Bonjour, je suis Ahmed Tall, fondateur de Sen-E-Carte (www.senecarte.com). Nous accompagnons des structures du secteur ${tpl.sector.toLowerCase()} à ${region} avec notre solution « ${solution.shortTitle} » pour résoudre un point précis : ${tpl.pain.toLowerCase()} Puis-je vous envoyer une courte démo de 2 minutes sur WhatsApp ?`;
 
-      const emailSubject = `[Sen-E-Carte] Solution ${solution.shortTitle} pour ${companyName}`;
-      const emailBody = `Bonjour,\n\nJe me permets de vous contacter en tant que fondateur de Sen-E-Carte (https://www.senecarte.com), plateforme sénégalaise spécialisée dans les cartes intelligentes QR-NFC, les logiciels métiers et l'IA.\n\nDe nombreuses structures du secteur « ${tpl.sector} » à ${region} rencontrent aujourd'hui un défi clé : ${tpl.pain}\n\nNotre solution « ${solution.title} » (${solution.priceFrom}) permet d'y répondre concrètement en quelques jours, avec paiement local (Wave / Orange Money) et accompagnement dédié.\n\nSeriez-vous disponible 15 minutes cette semaine pour une démonstration en direct ?\n\nCordialement,\nAhmed TALL\nFondateur — Sen-E-Carte\nTél / WhatsApp : +221 77 602 67 83\nSite : https://www.senecarte.com`;
+      const emailSubject = `Sen-E-Carte : solution ${solution.shortTitle.toLowerCase()} pour ${companyName}`;
+      const emailBody = `Bonjour,\n\nJe me permets de vous contacter en tant que fondateur de Sen-E-Carte (https://www.senecarte.com), plateforme sénégalaise spécialisée dans les cartes intelligentes QR et NFC, les logiciels métiers et l'intelligence artificielle.\n\nDe nombreuses structures du secteur ${tpl.sector.toLowerCase()} à ${region} rencontrent aujourd'hui un défi concret : ${tpl.pain.toLowerCase()}\n\nNotre solution « ${solution.title} » (${solution.priceFrom}) permet d'y répondre rapidement, avec paiement local (Wave et Orange Money) et accompagnement dédié à Dakar.\n\nSeriez-vous disponible une dizaine de minutes cette semaine pour en discuter ?\n\nBien cordialement,\nAhmed Tall\nFondateur de Sen-E-Carte\nTéléphone et WhatsApp : +221 77 602 67 83\nSite : https://www.senecarte.com`;
 
-      const linkedinScript = `Bonjour, j'accompagne les dirigeants du secteur ${tpl.sector} à ${region} via Sen-E-Carte (${solution.shortTitle}). Ravi d'échanger avec vous sur la digitalisation de vos opérations !`;
+      const linkedinScript = `Bonjour, j'accompagne des dirigeants du secteur ${tpl.sector.toLowerCase()} à ${region} avec Sen-E-Carte (${solution.shortTitle.toLowerCase()}). Je serais ravi d'échanger avec vous sur la digitalisation de vos opérations.`;
 
-      const callPitch = `Accroche (15s) : « Bonjour, Ahmed TALL de Sen-E-Carte à Dakar. Nous aidons les ${tpl.sector} à ${region} sur ${solution.shortTitle}. »\nQuestion de qualification : « Comment gérez-vous aujourd'hui ${tpl.pain.slice(0, 90).toLowerCase()}... ? »\nProposition : « Je vous propose une démo de 10 min ou l'envoi d'une carte test gratuite. »`;
+      const callPitch = `Accroche (15s) : « Bonjour, Ahmed Tall de Sen-E-Carte à Dakar. Nous accompagnons des structures du secteur ${tpl.sector.toLowerCase()} à ${region}. »\nQuestion : « Comment gérez-vous aujourd'hui ${tpl.pain.slice(0, 90).toLowerCase()} ? »\nProposition : « Je vous propose un court échange de 10 minutes ou l'envoi d'une carte test gratuite. »`;
 
       return {
         id: `${solution.slug}-${Date.now()}-${idx}`,

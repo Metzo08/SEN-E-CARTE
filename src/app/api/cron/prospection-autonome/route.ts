@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import { DIRECTOR_EMAIL } from "@/lib/contactExtractor";
 import { runJarvisDailyProspecting } from "@/lib/jarvisSdrAgent";
+import { isSuperAdminRequest } from "@/lib/superAdminAuth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const reqUrl = new URL(req.url);
-  const fromAdmin = reqUrl.searchParams.get("fromAdmin") === "1";
+  const isAdminSession = isSuperAdminRequest(req);
 
-  if (secret && !fromAdmin) {
+  if (secret && !isAdminSession) {
     const auth = req.headers.get("authorization");
     if (auth !== `Bearer ${secret}`) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -24,6 +25,7 @@ export async function GET(req: Request) {
   const leads = run.prospects.map((p) => ({
     id: p.id,
     companyName: p.companyName,
+    sector: p.sector,
     sourceUrl: p.url,
     sourceNetwork: "Web" as const,
     solutionSlug: p.sector.toLowerCase().includes("santé") || p.sector.toLowerCase().includes("clinique") || p.sector.toLowerCase().includes("ipm")
@@ -32,15 +34,23 @@ export async function GET(req: Request) {
         ? "carte-scolaire-cmu"
         : "logiciels-metiers-saas",
     solutionName: p.recommendedOffer,
+    accountInsight: p.accountInsight,
     region: p.city,
     score: p.icpScore,
     snippet: p.snippet,
     contactEmail: p.contactEmail,
+    emailVerifiedMx: p.emailVerifiedMx,
+    emailVerificationReason: p.emailVerificationReason,
+    rejectedEmail: p.rejectedEmail || "",
+    rejectedReason: p.rejectedReason || "",
+    googleContactSearchUrl: p.googleContactSearchUrl,
     contactWhatsapp: p.contactWhatsapp,
     phoneDisplay: p.phoneDisplay,
     emailSubject: p.emailSubject,
     emailBody: p.emailBody,
     whatsappPitch: p.whatsappMessage,
+    followUpDay3Whatsapp: p.followUpDay3Whatsapp,
+    followUpDay7Email: p.followUpDay7Email,
     aiGenerated: p.aiGenerated,
   }));
 

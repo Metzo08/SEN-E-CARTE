@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { DIRECTOR_EMAIL } from "@/lib/contactExtractor";
 import { runJarvisDailyProspecting } from "@/lib/jarvisSdrAgent";
+import { isSuperAdminRequest } from "@/lib/superAdminAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -14,14 +15,15 @@ function escHtml(s: string): string {
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
-  if (secret) {
+  const reqUrl = new URL(req.url);
+  const isAdminSession = isSuperAdminRequest(req);
+  if (secret && !isAdminSession) {
     const auth = req.headers.get("authorization");
     if (auth !== `Bearer ${secret}`) {
       return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
   }
 
-  const reqUrl = new URL(req.url);
   const skipEmail = reqUrl.searchParams.get("noEmail") === "1";
   const dayParam = reqUrl.searchParams.get("day");
   const dayOverride = dayParam !== null && /^\d+$/.test(dayParam) ? Number(dayParam) : undefined;
@@ -36,7 +38,9 @@ export async function GET(req: Request) {
 
   const cardsHtml = prospects
     .map((p) => {
-      const mailtoHref = p.contactEmail
+      // Règle ZÉRO BOUNCE : n'afficher un lien mailto: QUE si l'email est MX-vérifié
+      const hasValidEmail = Boolean(p.contactEmail && p.emailVerifiedMx);
+      const mailtoHref = hasValidEmail
         ? `mailto:${encodeURIComponent(p.contactEmail)}?subject=${encodeURIComponent(
             p.emailSubject
           )}&body=${encodeURIComponent(p.emailBody)}`
@@ -53,14 +57,24 @@ export async function GET(req: Request) {
       }
       if (mailtoHref) {
         actionButtons.push(
-          `<a href="${mailtoHref}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;margin-top:6px;">✉️ Envoyer Email (${escHtml(p.contactEmail)}${p.emailVerifiedMx ? " · MX ✅" : ""})</a>`
+          `<a href="${mailtoHref}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;margin-right:8px;margin-top:6px;">✉️ Envoyer Email vérifié (${escHtml(p.contactEmail)} · MX ✅)</a>`
         );
       }
-      if (actionButtons.length === 0) {
+      if (!hasValidEmail) {
         actionButtons.push(
-          `<a href="${escHtml(p.url)}" style="display:inline-block;background:#475569;color:#ffffff;text-decoration:none;font-size:12px;font-weight:600;padding:8px 14px;border-radius:8px;margin-top:6px;">🔎 Ouvrir le site pour relever le contact</a>`
+          `<a href="${escHtml(p.googleContactSearchUrl)}" style="display:inline-block;background:#f59e0b;color:#0f172a;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;margin-right:8px;margin-top:6px;">🔎 Trouver email actif sur Google</a>`
+        );
+        actionButtons.push(
+          `<a href="${escHtml(p.url)}" style="display:inline-block;background:#475569;color:#ffffff;text-decoration:none;font-size:12px;font-weight:600;padding:8px 14px;border-radius:8px;margin-top:6px;">🌐 Ouvrir le site</a>`
         );
       }
+
+      const rejectedNotice =
+        !hasValidEmail && p.rejectedEmail
+          ? `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:11px;color:#991b1b;">
+              🛡️ <strong>Protection anti-bounce activée :</strong> l'adresse <code>${escHtml(p.rejectedEmail)}</code> a été bloquée automatiquement (${escHtml(p.rejectedReason || "domaine sans serveur mail MX")}). Utilisez WhatsApp ou la recherche Google ci-dessus pour obtenir leur email actif.
+            </div>`
+          : "";
 
       return `
       <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px;background:#ffffff;">
@@ -68,6 +82,11 @@ export async function GET(req: Request) {
           <div>
             <span style="display:inline-block;background:#e0f2fe;color:#0369a1;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700;">${escHtml(p.sector)} · ${escHtml(p.city)}</span>
             <span style="display:inline-block;background:#dcfce7;color:#166534;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700;margin-left:6px;">Score ICP ${p.icpScore}/100</span>
+            ${
+              hasValidEmail
+                ? `<span style="display:inline-block;background:#ecfdf5;color:#047857;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700;margin-left:6px;">Email MX ✅</span>`
+                : `<span style="display:inline-block;background:#fef3c7;color:#92400e;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700;margin-left:6px;">Sans email MX vérifié</span>`
+            }
           </div>
           <a href="${escHtml(p.url)}" style="font-size:11px;color:#0284c7;">${escHtml(p.domain)}</a>
         </div>
@@ -76,6 +95,7 @@ export async function GET(req: Request) {
         <p style="margin:0 0 6px;font-size:12px;color:#0369a1;font-weight:600;">🎯 Analyse Henry AI : ${escHtml(p.accountInsight)}</p>
         <p style="margin:0 0 10px;font-size:12px;color:#475569;">${escHtml(p.snippet)}</p>
 
+        ${rejectedNotice}
         <div style="margin-bottom:12px;">${actionButtons.join("")}</div>
 
         <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
