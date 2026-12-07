@@ -389,6 +389,26 @@ export default function SuperAdminPage() {
     return { totalPaid, totalPendingQuotes, activeContracts, pendingApproval };
   }, [billingDocs, contracts, prospects]);
 
+  const filteredProspects = useMemo(() => {
+    const q = prospectSearch.trim().toLowerCase();
+    return prospects.filter((p) => {
+      if (prospectFilter === "EN_ATTENTE" && p.status !== "EN_ATTENTE") return false;
+      if (prospectFilter === "MX_VERIFIES" && p.emailMxStatus !== "VERIFIED") return false;
+      if (
+        prospectFilter === "ENVOYES" &&
+        p.status !== "EMAIL_ENVOYE" &&
+        p.status !== "WHATSAPP_ENVOYE"
+      )
+        return false;
+      if (prospectFilter === "REJETE" && p.status !== "REJETE") return false;
+      if (q) {
+        const hay = `${p.companyName} ${p.sector} ${p.city} ${p.emailTo} ${p.whatsappTo}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [prospects, prospectFilter, prospectSearch]);
+
   // Run targeted AI prospecting (drafts only, awaiting director approval!)
   const handleRunTargetedProspection = async (overrideSlug?: string) => {
     const slug = overrideSlug || selectedSolution;
@@ -1021,26 +1041,6 @@ export default function SuperAdminPage() {
   const filteredBilling = billingDocs.filter(
     (d) => billingFilter === "TOUS" || d.kind === billingFilter
   );
-
-  const filteredProspects = useMemo(() => {
-    const q = prospectSearch.trim().toLowerCase();
-    return prospects.filter((p) => {
-      if (prospectFilter === "EN_ATTENTE" && p.status !== "EN_ATTENTE") return false;
-      if (prospectFilter === "MX_VERIFIES" && p.emailMxStatus !== "VERIFIED") return false;
-      if (
-        prospectFilter === "ENVOYES" &&
-        p.status !== "EMAIL_ENVOYE" &&
-        p.status !== "WHATSAPP_ENVOYE"
-      )
-        return false;
-      if (prospectFilter === "REJETE" && p.status !== "REJETE") return false;
-      if (q) {
-        const hay = `${p.companyName} ${p.sector} ${p.city} ${p.emailTo} ${p.whatsappTo}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [prospects, prospectFilter, prospectSearch]);
 
   return (
     <div className="bg-slate-50 min-h-screen pb-20">
