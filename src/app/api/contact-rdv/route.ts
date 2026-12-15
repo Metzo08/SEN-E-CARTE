@@ -13,7 +13,31 @@ interface ContactRdvPayload {
   message?: string;
 }
 
+const CONTACT_WINDOW_MS = 15 * 60 * 1000;
+const CONTACT_MAX_PER_IP = 6;
+const contactHits = new Map<string, { count: number; resetAt: number }>();
+
+function checkContactRateLimit(req: Request): boolean {
+  const fwd = req.headers.get("x-forwarded-for");
+  const ip = fwd ? fwd.split(",")[0].trim() : req.headers.get("x-real-ip") || "unknown";
+  const now = Date.now();
+  const entry = contactHits.get(ip);
+  if (!entry || now > entry.resetAt) {
+    contactHits.set(ip, { count: 1, resetAt: now + CONTACT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= CONTACT_MAX_PER_IP) return false;
+  entry.count += 1;
+  return true;
+}
+
 export async function POST(req: Request) {
+  if (!checkContactRateLimit(req)) {
+    return NextResponse.json(
+      { ok: false, error: "Trop de messages envoyés. Veuillez patienter quelques minutes." },
+      { status: 429 }
+    );
+  }
   try {
     const body = (await req.json()) as ContactRdvPayload;
     const fullName = (body.fullName || "").trim();

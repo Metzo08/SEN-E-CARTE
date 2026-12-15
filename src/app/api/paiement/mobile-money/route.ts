@@ -26,7 +26,40 @@ const METHOD_LABELS: Record<string, string> = {
   free_money: "Free Money / Yas",
 };
 
+const ORDER_WINDOW_MS = 15 * 60 * 1000;
+const ORDER_MAX_PER_IP = 6;
+const orderHits = new Map<string, { count: number; resetAt: number }>();
+
+function checkOrderRateLimit(req: Request): boolean {
+  const fwd = req.headers.get("x-forwarded-for");
+  const ip = fwd ? fwd.split(",")[0].trim() : req.headers.get("x-real-ip") || "unknown";
+  const now = Date.now();
+  const entry = orderHits.get(ip);
+  if (!entry || now > entry.resetAt) {
+    orderHits.set(ip, { count: 1, resetAt: now + ORDER_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= ORDER_MAX_PER_IP) return false;
+  entry.count += 1;
+  return true;
+}
+
+function escHtml(v?: string): string {
+  return String(v || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function POST(req: Request) {
+  if (!checkOrderRateLimit(req)) {
+    return NextResponse.json(
+      { ok: false, error: "Trop de commandes envoyées en peu de temps. Veuillez patienter quelques minutes." },
+      { status: 429 }
+    );
+  }
   try {
     const body = (await req.json()) as Partial<OrderPayload>;
     if (!body.fullName || !body.phone || !body.planId || !body.paymentMethod) {
@@ -61,15 +94,15 @@ export async function POST(req: Request) {
               <p style="margin:6px 0 0;color:#34d399;font-size:13px;">${methodLabel} · ${totalAmount.toLocaleString("fr-FR")} FCFA</p>
             </div>
             <div style="background:#fff;padding:20px;border-radius:0 0 14px 14px;border:1px solid #e2e8f0;font-size:14px;color:#0f172a;">
-              <p><strong>Client :</strong> ${body.fullName} (${body.organization || "Particulier"})</p>
-              <p><strong>Téléphone / WhatsApp :</strong> ${body.phone}</p>
-              <p><strong>Email :</strong> ${body.email || "Non renseigné"}</p>
-              <p><strong>Ville :</strong> ${body.city || "Dakar"}</p>
-              <p><strong>Catégorie :</strong> ${body.cardCategory || "Carte Santé / Pro"}</p>
-              <p><strong>Formule :</strong> ${plan.label} × ${qty} unité(s)</p>
+              <p><strong>Client :</strong> ${escHtml(body.fullName)} (${escHtml(body.organization || "Particulier")})</p>
+              <p><strong>Téléphone / WhatsApp :</strong> ${escHtml(body.phone)}</p>
+              <p><strong>Email :</strong> ${escHtml(body.email || "Non renseigné")}</p>
+              <p><strong>Ville :</strong> ${escHtml(body.city || "Dakar")}</p>
+              <p><strong>Catégorie :</strong> ${escHtml(body.cardCategory || "Carte Santé / Pro")}</p>
+              <p><strong>Formule :</strong> ${escHtml(plan.label)} × ${qty} unité(s)</p>
               <p><strong>Total à encaisser :</strong> <span style="color:#059669;font-weight:bold;">${totalAmount.toLocaleString("fr-FR")} FCFA</span></p>
-              <a href="https://wa.me/${body.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
-                `Bonjour ${body.fullName}, nous avons bien reçu votre commande Sen-E-Carte ${orderRef} (${totalAmount.toLocaleString("fr-FR")} FCFA via ${methodLabel}).`
+              <a href="https://wa.me/${String(body.phone || "").replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+                `Bonjour ${String(body.fullName || "").slice(0, 80)}, nous avons bien reçu votre commande Sen-E-Carte ${orderRef} (${totalAmount.toLocaleString("fr-FR")} FCFA via ${methodLabel}).`
               )}" style="display:inline-block;margin-top:12px;background:#10b981;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:bold;">Contacter le client sur WhatsApp</a>
             </div>
           </div>

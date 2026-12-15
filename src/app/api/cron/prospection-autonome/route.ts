@@ -6,13 +6,13 @@ import { isSuperAdminRequest } from "@/lib/superAdminAuth";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
+  const secret = (process.env.CRON_SECRET || "").trim();
   const reqUrl = new URL(req.url);
   const isAdminSession = isSuperAdminRequest(req);
 
-  if (secret && !isAdminSession) {
-    const auth = req.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
+  if (!isAdminSession) {
+    const auth = (req.headers.get("authorization") || "").trim();
+    if (!secret || auth !== `Bearer ${secret}`) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
