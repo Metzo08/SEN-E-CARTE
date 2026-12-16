@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Globe2, Scale, Layers, CreditCard } from "lucide-react";
+import { ArrowRight, Globe2, Scale, Layers, CreditCard, HeartPulse, GraduationCap } from "lucide-react";
 import { INSTITUTIONAL_PARTNERS } from "@/data/senecarteData";
 import JicaShowcaseSection from "@/components/JicaShowcaseSection";
 import PortfolioRealisationsShowcase from "@/components/PortfolioRealisationsShowcase";
+import SenMutuellesNousCimsShowcase from "@/components/SenMutuellesNousCimsShowcase";
 
 export const metadata: Metadata = {
-  title: "Réalisations, legaltech & coopération JICA — Sen-E-Carte",
+  title: "Réalisations, SenMutuelles, Programme Nous Cims & JICA — Sen-E-Carte",
   description:
-    "Découvrez les plateformes réalisées par Sen-E-Carte au Sénégal : coopération JICA à Dakar, legaltech OCR cabinet maître Ibrahima Mbengue, SenMutuelles, INSPIR Sénégal, Dada studio, fermes des Niayes, Magatte Niang et GIE Mariama Sagna.",
+    "Découvrez les dernières réalisations de Sen-E-Carte au Sénégal : SenMutuelles (remises de cartes CSU digitales), Programme CNIVE avec la Fondation Nous Cims à Pikine, SERMA BTP, SB-S Group, Magatte Niang, Élégancy Ndiapaly, LegalTech et coopération JICA.",
 };
 
 export default function RealisationsPage() {
@@ -35,6 +36,20 @@ export default function RealisationsPage() {
           {/* Navigation rapide par ancres */}
           <div className="flex flex-wrap gap-2.5 pt-1">
             <a
+              href="#senmutuelles-cartes"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-xs font-bold text-white transition-colors"
+            >
+              <HeartPulse className="w-3.5 h-3.5 text-emerald-300" />
+              <span>SenMutuelles &amp; cartes CSU</span>
+            </a>
+            <a
+              href="#programme-nous-cims"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-xs font-bold text-white transition-colors"
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-sky-300" />
+              <span>Programme CNIVE · Nous Cims</span>
+            </a>
+            <a
               href="#jica-dakar"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-sky-500/25 border border-white/15 text-xs font-bold text-white transition-colors"
             >
@@ -53,19 +68,22 @@ export default function RealisationsPage() {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-emerald-500/25 border border-white/15 text-xs font-bold text-white transition-colors"
             >
               <Layers className="w-3.5 h-3.5 text-sky-300" />
-              <span>10 plateformes en production</span>
+              <span>13 plateformes en production</span>
             </a>
           </div>
         </div>
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 space-y-16">
+        {/* 0. Vitrine phare SenMutuelles (remises de cartes CSU) & Programme CNIVE Nous Cims */}
+        <SenMutuellesNousCimsShowcase />
+
         {/* 1. Rencontre JICA à Dakar */}
         <section id="jica-dakar" className="scroll-mt-24">
           <JicaShowcaseSection />
         </section>
 
-        {/* 2. LegalTech + Portefeuille complet des 10 plateformes */}
+        {/* 2. LegalTech + Portefeuille complet des 13 plateformes */}
         <section id="realisations" className="scroll-mt-24">
           <PortfolioRealisationsShowcase />
         </section>

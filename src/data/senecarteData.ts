@@ -461,6 +461,18 @@ export const INSTITUTIONAL_PARTNERS = [
     scope: "Carrelage, sanitaire & sourcing international",
     detail: "Showroom digital organisé par blocs métiers, calculateur de surfaces et négoce international",
   },
+  {
+    name: "SenMutuelles · MSD de Dakar",
+    logo: "/images/logos/logo-senmutuelles.png",
+    scope: "Couverture Sanitaire Universelle (senmutuelles.cloud)",
+    detail: "Cartes CSU digitales à QR code dynamique, remises Grand Yoff & Ville de Dakar, IA vocale Zahara FR/Wolof",
+  },
+  {
+    name: "Élégancy Ndiapaly · Nanette MBENGUE",
+    logo: "/images/logos/logo-elegancy-nanette.svg",
+    scope: "E-commerce mode luxe & ERP commercial",
+    detail: "Boutique en ligne mobile-first, commandes WhatsApp, stocks multi-variantes, POS et suivi créances",
+  },
 ];
 
 export const FOUNDER_ACHIEVEMENTS = [

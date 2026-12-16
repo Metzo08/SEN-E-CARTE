@@ -106,17 +106,19 @@ const PORTFOLIO_PLATFORMS: PortfolioPlatform[] = [
   },
   {
     id: "senmutuelles-mutualis",
-    title: "SenMutuelles (mutualis Dakar) — plateforme CSU & mutuelles",
-    clientOrDomain: "senmutuelles.sn · Mutuelles de santé communautaires",
+    title: "SenMutuelles (MSD de Dakar) · Plateforme CSU & cartes digitales",
+    clientOrDomain: "senmutuelles.cloud · MSD de Dakar & UNAMUSC",
+    url: "https://senmutuelles.cloud",
     category: "Santé, IPM & mutuelles",
-    badge: "IA wolof/FR · sentinelle 24/7",
-    image: "/images/illustrations/sante-ipm.jpg",
+    badge: "En ligne · IA Wolof/FR & QR hors-ligne",
+    image: "/images/realisations/senmutuelles-diop-1.jpg",
     description:
-      "Infrastructure numérique de gestion des mutuelles de santé communautaires et de la couverture sanitaire universelle : enrôlement des familles, suivi des cotisations, assistant vocal/texte zahara et cyber-défense autonome.",
+      "Plateforme nationale de couverture sanitaire universelle déployée avec la MSD de Dakar : remises officielles de centaines de cartes CSU digitales (Ville de Dakar et Grand Yoff), adhésion mobile 4 500 FCFA/an, géolocalisation GPS des structures conventionnées et assistante IA vocale Zahara.",
     features: [
-      "Chatbot IA zahara répondant dynamiquement en temps réel en français et en wolof",
-      "Sentinelle 24/7 intégrée : détection d'intrusions, quarantaine ip chirurgicale et alertes temps réel",
-      "Architecture haute disponibilité (postgresql 17, pgbouncer, redis, minio, coturn webrtc)",
+      "Cartes CSU digitales à QR code dynamique avec 3 modes d'activation sécurisés et mode hors-ligne",
+      "Assistante IA vocale et texte Zahara 24h/24 en français et en wolof + 12 tutoriels vidéo FR/Wolof",
+      "Géolocalisation prioritaire des postes, centres de santé, hôpitaux et pharmacies conventionnés MSD Dakar",
+      "Sécurité durcie conforme Loi CDP Sénégal & RGPD + sentinelle 24/7 et haute disponibilité Docker",
     ],
     internalDemoHref: "/portail-ipm",
   },
@@ -138,17 +140,17 @@ const PORTFOLIO_PLATFORMS: PortfolioPlatform[] = [
   },
   {
     id: "cnive-nous-cims",
-    title: "Plateforme CNIVE — suivi des élèves vulnérables à Pikine",
-    clientOrDomain: "Fondation Nous Cims (Barcelone) · Écoles ECOPN, EDEN & Écoles Pies",
+    title: "Programme CNIVE · Fondation Nous Cims & Ville de Pikine",
+    clientOrDomain: "Fondation Nous Cims (Barcelone) · Écoles Dicksao Fass 2, ECOPN & EDEN",
     category: "Plaidoyer, ONG & éducation",
-    badge: "Impact social & cartographie",
+    badge: "En déploiement · Impact social & QR",
     image: "/images/illustrations/scolaire-cmu.jpg",
     description:
-      "Plateforme numérique intégrée soutenant l'action éducative et sociale à Pikine : identification des élèves vulnérables, cartographie des interventions et coordination entre acteurs éducatifs.",
+      "Cartographie Numérique Intégrée des Vulnérabilités de l'Enfant déployée avec la Fondation Privada Nous Cims et le Groupe Thématique Éducation de Pikine : collecte terrain des critères de vulnérabilité (démarrée à l'école Dicksao Fass 2), suivi social et cartes scolaires QR dynamiques.",
     features: [
-      "Dossiers individuels sécurisés de suivi scolaire, nutritionnel et social",
-      "Cartographie interactive des bénéficiaires et des écoles pilotes",
-      "Tableaux de bord de coordination pour le groupe thématique éducation de Pikine",
+      "Distribution terrain des fiches de critères de vulnérabilité dans les 3 écoles pilotes de Pikine",
+      "Cartes élèves à QR code dynamique d'urgence médicale (minimisation stricte CDP Sénégal & RGPD UE)",
+      "Tableaux de bord de coordination, suivi des interventions sociales et alertes précoces",
     ],
   },
   {
@@ -180,6 +182,54 @@ const PORTFOLIO_PLATFORMS: PortfolioPlatform[] = [
       "ERP industriel complet : calcul de prix de revient, seuils de rentabilité et gestion de stocks bpe/agglos",
       "Workflow location d'engins : expression de besoin → devis → facture → paiement Wave / Orange Money",
       "Certificats géotechniques officiels, comparateur avant/après réhabilitation et assistant IA multi-filiales",
+    ],
+  },
+  {
+    id: "elegancy-ndiapaly-nanette",
+    title: "Élégancy Ndiapaly chez Nanette MBENGUE · E-Commerce Luxe & ERP",
+    clientOrDomain: "boutique-de-nanette.vercel.app · Sicap Liberté 2, Dakar",
+    url: "https://boutique-de-nanette.vercel.app",
+    category: "BTP, industrie & commerce",
+    badge: "En ligne · E-Commerce & ERP Mode",
+    image: "/images/realisations/elegancy-nanette-hero.jpg",
+    description:
+      "Boutique en ligne haut de gamme de mode féminine couplée à un véritable ERP commercial sur base Neon PostgreSQL : catalogue sublimé double vue (style porté & tissu réel), commandes instantanées WhatsApp, point de vente (POS), gestion des stocks multi-variantes, créances et avances clientes.",
+    features: [
+      "Catalogue mobile-first luxe (robes, sacs, tissus, parfums) avec commande directe WhatsApp et calcul serveur",
+      "ERP commercial intégré : tableau de bord CA & bénéfices, POS caisse, créances, avances et dépenses",
+      "Base de données PostgreSQL Neon sécurisée, géolocalisation Google Maps exacte et en-têtes HTTP HSTS",
+    ],
+  },
+  {
+    id: "serma-btp-ingenierie",
+    title: "SERMA BTP · Ingénierie BIM 3D & Logiciel Facturation RAF SYSCOHADA",
+    clientOrDomain: "sermabtp.sn · Bureau d'études techniques & Maîtrise d'œuvre",
+    url: "https://sermabtp.sn",
+    category: "BTP, industrie & commerce",
+    badge: "En ligne · BTP & Facturation PDF/QR",
+    image: "/images/illustrations/btp-geotech.jpg",
+    description:
+      "Plateforme institutionnelle BTP et espace d'administration RAF complet pour SERMA BTP : factures, devis et reçus de paiement HT/TTC conformes SYSCOHADA, QR code d'authenticité garanti en PDF, cachet & signature électronique, trésorerie et archives.",
+    features: [
+      "Générateur PDF A4 de factures, devis et reçus HT/TTC avec montant en lettres et QR code d'authenticité",
+      "Gestion des clients, cautions bancaires, journal de caisse et exports Excel stylisés",
+      "Authentification scrypt sécurisée, verrouillage anti-brute-force et routes RAF protégées",
+    ],
+  },
+  {
+    id: "sbs-group-dao-offres",
+    title: "SB-S GROUP · Portail Contractant Général, Gestion DAO & Offres",
+    clientOrDomain: "sbs-group.sn · Groupe Stein Bauer Sénégal (7 entités)",
+    url: "https://sbs-group.sn",
+    category: "BTP, industrie & commerce",
+    badge: "En ligne · Gestion DAO & Planning",
+    image: "/images/illustrations/btp-geotech.jpg",
+    description:
+      "Plateforme groupe pour SB-S GROUP intégrant le dépôt sécurisé de Cahiers d'Offres (DAO), le logiciel de planning hebdomadaire des offres du lundi, l'archivage numéroté DAO/DEVIS/OTF et le pilotage des chantiers inter-entités.",
+    features: [
+      "Module Planning des offres du lundi, registre DAO/Devis/OTF et génération PDF prête à l'envoi client",
+      "Dépôt sécurisé des dossiers DAO avec validation binaire magic bytes (PDF, Excel, Word, MS Project)",
+      "Coordination des 7 entités (SB-S Labo, Industrie, Logistik, SERMA BTP, P2M, PGT) sur PostgreSQL",
     ],
   },
   {
@@ -219,6 +269,9 @@ const PLATFORM_LOGOS: Record<string, string> = {
   "cnive-nous-cims": "/images/logos/logo-nous-cims.png",
   "njaboot-anagmusc": "/images/logos/logo-anacmu-sencsu.png",
   "ecosysteme-btp-sbs-serma": "/images/logos/logo-sbs-group.jpg",
+  "elegancy-ndiapaly-nanette": "/images/logos/logo-elegancy-nanette.svg",
+  "serma-btp-ingenierie": "/images/logos/logo-serma-btp.jpg",
+  "sbs-group-dao-offres": "/images/logos/logo-sbs-group.jpg",
   "serigne-samsung-gie-n8n": "/images/logos/logo-gie-mariama-sagna.png",
 };
 
