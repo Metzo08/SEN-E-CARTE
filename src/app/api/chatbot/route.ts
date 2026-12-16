@@ -215,6 +215,33 @@ async function tryExternalLLMs(
     } catch {}
   }
 
+  // 2b. Ollama Sovereign Local/VPS LLM (coût API zéro · conformité CDP/RGPD)
+  const ollamaBase = (process.env.OLLAMA_BASE_URL || "").replace(/\/+$/, "");
+  if (ollamaBase) {
+    try {
+      const ollamaModel = process.env.OLLAMA_MODEL || "qwen2.5:7b";
+      const res = await fetch(`${ollamaBase}/v1/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: ollamaModel,
+          temperature: 0.45,
+          max_tokens: 650,
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...history.slice(-6),
+            { role: "user", content: userMessage },
+          ],
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const content = data?.choices?.[0]?.message?.content;
+        if (content) return { content, provider: `ollama:${ollamaModel}` };
+      }
+    } catch {}
+  }
+
   // 3. Gemini fallback
   const geminiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY;
   if (geminiKey) {
