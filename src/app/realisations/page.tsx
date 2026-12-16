@@ -50,6 +50,13 @@ export default function RealisationsPage() {
               <span>Programme CNIVE · Nous Cims</span>
             </a>
             <a
+              href="#inspir-senegal"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 text-xs font-bold text-white transition-colors"
+            >
+              <Globe2 className="w-3.5 h-3.5 text-indigo-300" />
+              <span>Plateforme INSP!R Sénégal</span>
+            </a>
+            <a
               href="#jica-dakar"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-sky-500/25 border border-white/15 text-xs font-bold text-white transition-colors"
             >

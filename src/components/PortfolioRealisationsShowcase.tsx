@@ -91,17 +91,17 @@ const PORTFOLIO_PLATFORMS: PortfolioPlatform[] = [
   },
   {
     id: "inspir-senegal",
-    title: "INSPIR Sénégal — portail national de plaidoyer & protection sociale",
-    clientOrDomain: "Réseau INSPIR Sénégal (47 organisations membres)",
+    title: "INSP!R Sénégal · Portail national de protection sociale & plaidoyer",
+    clientOrDomain: "Réseau INSP!R Sénégal · 47 organisations membres & alliées",
     category: "Plaidoyer, ONG & éducation",
-    badge: "Plaidoyer · 3 842+ signatures",
-    image: "/images/illustrations/scolaire-cmu.jpg",
+    badge: "Plaidoyer · 47 organisations · 3 842+ signatures",
+    image: "/images/realisations/inspir-senegal-1.jpg",
     description:
-      "Plateforme institutionnelle fédérant 47 organisations membres autour du droit à la protection sociale au Sénégal : gestion des membres, pétitions citoyennes en ligne, médiathèque et publications.",
+      "Plateforme institutionnelle complète conçue pour le réseau INSP!R Sénégal autour du droit universel à la protection sociale : annuaire des 47 organisations membres (ANHMS, Conseil national des aînés, Badienes Gox, FNMS...), cartographie, pétitions citoyennes, publications, espace membre et super-administration.",
     features: [
-      "Portail public 10 pages : accueil, mot du président, activités, membres, médias, ressources, pétitions, dons",
-      "Module de pétitions citoyennes (12 campagnes actives, plus de 3 842 signatures vérifiées)",
-      "Back-office d'administration complet des organisations partenaires (/API/organizations)",
+      "Portail institutionnel complet : Accueil, Mot du président, Actualités, Publications, Plaidoyers, Carte, Mobilisation et Partenaires",
+      "Module de mobilisation et pétitions citoyennes (12 campagnes actives, plus de 3 842 signatures vérifiées)",
+      "Espace membre dédié + back-office Super Admin pour piloter les organisations alliées et les contenus",
     ],
   },
   {

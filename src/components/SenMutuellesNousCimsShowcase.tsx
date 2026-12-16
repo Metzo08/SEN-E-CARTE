@@ -300,6 +300,93 @@ export default function SenMutuellesNousCimsShowcase() {
           </div>
         </div>
       </section>
+
+      {/* 3. VITRINE PHARE INSP!R SÉNÉGAL — RÉSEAU NATIONAL DE PROTECTION SOCIALE */}
+      <section
+        id="inspir-senegal"
+        className="scroll-mt-24 bento-card rounded-3xl overflow-hidden border-2 border-indigo-400/35 bg-white"
+      >
+        <div className="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white p-6 sm:p-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/logos/logo-inspir-senegal.jpg"
+                    alt="Logo INSP!R Sénégal"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-400/20 border border-indigo-300/40 text-indigo-200 text-xs font-bold">
+                  <Users className="w-3.5 h-3.5" /> Réseau National · 47 Organisations Membres
+                </span>
+              </div>
+
+              <h2 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+                Plateforme{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-emerald-300 to-indigo-200">
+                  INSP!R Sénégal
+                </span>{" "}
+                pour le droit à la protection sociale
+              </h2>
+
+              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                Conçue par Sen-E-Carte pour le <strong>Réseau INSP!R Sénégal</strong>, cette plateforme institutionnelle fédère <strong>47 organisations membres et alliées</strong> (ANHMS, Conseil national des aînés, Association des Badienes Gox, FNMS, fédérations professionnelles) autour du plaidoyer national pour la protection sociale.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {[
+                  "Portail complet : Accueil, Mot du président, Actualités, Publications, Plaidoyers, Carte interactive et Partenaires",
+                  "Module de mobilisation citoyenne & pétitions en ligne (12 campagnes actives, 3 842+ signatures vérifiées)",
+                  "Espace Membre sécurisé pour les organisations du réseau + portail Super Admin",
+                  "Architecture full-stack moderne (React/Next.js, API REST & PostgreSQL) connectée à INSP!R International",
+                ].map((item) => (
+                  <div key={item} className="flex items-start gap-2 text-xs text-slate-200 leading-relaxed">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-2xl overflow-hidden border border-indigo-400/35 shadow-xl bg-slate-900 aspect-[16/10]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/realisations/inspir-senegal-1.jpg"
+                    alt="Plateforme INSP!R Sénégal — Annuaire des partenaires et organisations membres"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="rounded-2xl overflow-hidden border border-indigo-400/35 shadow-xl bg-slate-900 aspect-[16/10]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/realisations/inspir-senegal-2.jpg"
+                    alt="Plateforme INSP!R Sénégal — Interface web protection sociale et plaidoyer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="rounded-xl bg-white/10 border border-white/15 p-3 text-center">
+                  <div className="text-xl font-black text-emerald-300">47</div>
+                  <div className="text-[11px] text-slate-300">Organisations alliées</div>
+                </div>
+                <div className="rounded-xl bg-white/10 border border-white/15 p-3 text-center">
+                  <div className="text-xl font-black text-sky-300">3 842+</div>
+                  <div className="text-[11px] text-slate-300">Signatures citoyennes</div>
+                </div>
+                <div className="rounded-xl bg-white/10 border border-white/15 p-3 text-center">
+                  <div className="text-xl font-black text-amber-300">10 pages</div>
+                  <div className="text-[11px] text-slate-300">Portail + Super Admin</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
